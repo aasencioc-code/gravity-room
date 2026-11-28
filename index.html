@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gravity Room</title>
+<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="Reserva tus turnos y revisa tu pauta en Gravity Room · Entrenamiento y kinesiología.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gravity Room">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Marca Gravity Room: grafito, azul real, azul profundo y oro · Anton + Space Grotesk */
+  :root {
+    --bg: #FFFFFF; --bg2: #F5F6F8; --line: #E4E6EB;
+    --tx: #16181D; --tx2: #3A3D44; --tx3: #6B6F78;
+    --azul: #3B63F0; --azul-p: #2447C8; --azul-s: #EBF0FE; --oro: #F2C230;
+    --ok: #17865A; --ok-s: #E3F5EC; --warn: #9A6400; --warn-s: #FFF3D6; --bad: #C93A3A; --bad-s: #FCE8E8;
+    --r: 16px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    --titulo: "Anton", Impact, "Arial Narrow", sans-serif;
+    --texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg2); color: var(--tx); font: 16px/1.45 var(--texto); }
+  body { min-height: 100vh; padding-bottom: calc(86px + var(--safe-b)); overflow-x: clip; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--azul-p); }
+
+  header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px;
+    padding: calc(10px + var(--safe-t)) 16px 10px; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .logo { height: 34px; width: auto; display: block; }
+  header .sp { flex: 1; }
+  .chip-user { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 4px 12px 4px 4px; font-size: 14px; font-weight: 600; }
+  .chip-user.solo { padding: 7px 14px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--tx); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--oro); }
+
+  main { max-width: 600px; margin: 0 auto; padding: 18px 16px 30px; }
+  h1 { font: 34px/1.05 var(--titulo); letter-spacing: .3px; margin: 8px 0 6px; text-transform: uppercase; }
+  h1 .az { color: var(--azul); }
+  h2 { font: 22px/1.1 var(--titulo); text-transform: uppercase; letter-spacing: .3px; margin: 26px 0 12px; }
+  h3 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--tx2); margin: 0 0 18px; }
+  .muted { color: var(--tx3); font-size: 14px; }
+  .raya { width: 42px; height: 4px; border-radius: 2px; background: var(--oro); margin: 4px 0 14px; }
+
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-bottom: 12px; }
+  .card p { margin: 0 0 14px; color: var(--tx2); }
+  .hero { background: var(--tx); color: #fff; border: 0; position: relative; overflow: hidden; }
+  .hero p { color: #C9CCD3; }
+  .hero h3 { font: 26px/1.05 var(--titulo); text-transform: uppercase; margin-bottom: 8px; }
+  .hero svg.deco { position: absolute; right: -26px; top: -34px; width: 118px; opacity: .13; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px 18px; border-radius: 12px;
+    border: 0; background: var(--azul); color: #fff; font-weight: 700; font-size: 16px; transition: transform .08s, opacity .2s; }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible, .seg button:focus-visible, .dia:focus-visible, .turno:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+  .btn[disabled] { opacity: .45; pointer-events: none; }
+  .btn.sec { background: var(--bg); color: var(--tx); border: 1.5px solid var(--line); }
+  .btn.osc { background: var(--tx); }
+  .hero .btn.sec { background: transparent; color: #fff; border-color: #3A3D44; }
+  .btn.peligro { background: var(--bg); color: var(--bad); border: 1.5px solid #F1C4C4; }
+  .btn.mini { width: auto; min-height: 38px; padding: 7px 14px; font-size: 14px; border-radius: 10px; }
+  .link { background: none; border: 0; color: var(--azul-p); padding: 8px 0; font-size: 15px; font-weight: 600; }
+
+  label { display: block; font-size: 14px; color: var(--tx2); margin: 14px 0 6px; font-weight: 500; }
+  input, textarea, select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); outline: none; font-size: 16px; }
+  input:focus, textarea:focus, select:focus { border-color: var(--azul); }
+  textarea { resize: vertical; min-height: 84px; }
+  .check { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: 15px; color: var(--tx2); }
+  .check input { width: 22px; height: 22px; accent-color: var(--azul); }
+
+  .dias { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 10px; margin: 0 -16px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .dias::-webkit-scrollbar { display: none; }
+  .dia { flex: 0 0 auto; width: 60px; padding: 8px 0; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); text-align: center; scroll-snap-align: start; position: relative; }
+  .dia small { display: block; font-size: 12px; color: var(--tx3); text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+  .dia b { font: 24px/1.1 var(--titulo); }
+  .dia.sel { background: var(--tx); border-color: var(--tx); color: #fff; }
+  .dia.sel small { color: #C9CCD3; }
+  .dia.vacio { opacity: .4; }
+  .dia.hoy::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--oro); }
+
+  .turnos { display: grid; gap: 10px; }
+  .turno { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); text-align: left; width: 100%; min-height: 64px; }
+  .turno .h { font: 26px/1 var(--titulo); min-width: 70px; }
+  .turno .info { flex: 1; font-size: 14px; color: var(--tx2); }
+  .cupos { display: flex; gap: 4px; }
+  .cupos i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .cupos i.on { background: var(--azul); }
+  .turno.lleno { background: var(--bg2); }
+  .turno.cerrado { opacity: .45; }
+  .turno.mio { border-color: var(--azul); background: var(--azul-s); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--azul-s); color: var(--azul-p); white-space: nowrap; }
+  .tag.ok { background: var(--ok-s); color: var(--ok); }
+  .tag.warn { background: var(--warn-s); color: var(--warn); }
+  .tag.bad { background: var(--bad-s); color: var(--bad); }
+  .tag.gris { background: var(--bg2); color: var(--tx2); }
+  .tag.oro { background: #FDF3D0; color: #7A5A00; }
+
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-around;
+    background: rgba(255,255,255,.97); backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + var(--safe-b)); }
+  nav.tabs button { flex: 1; background: none; border: 0; color: var(--tx3); font-size: 11.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; min-height: 52px; }
+  nav.tabs button svg { width: 24px; height: 24px; }
+  nav.tabs button.on { color: var(--azul); }
+
+  .fila { display: flex; align-items: center; gap: 12px; }
+  .fila > .grow { flex: 1; }
+  .fecha-box { width: 56px; text-align: center; border-radius: 12px; background: var(--bg2); padding: 6px 0; flex: none; }
+  .fecha-box small { display: block; font-size: 11px; color: var(--azul-p); text-transform: uppercase; font-weight: 700; }
+  .fecha-box b { font: 24px/1.1 var(--titulo); }
+
+  .seg { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+  .seg button { flex: 0 0 auto; border: 1.5px solid var(--line); background: var(--bg); border-radius: 99px; padding: 8px 15px; font-size: 14px; font-weight: 600; color: var(--tx2); min-height: 40px; }
+  .seg button.on { background: var(--tx); color: #fff; border-color: var(--tx); }
+
+  details.grupo { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 12px; overflow: hidden; }
+  details.grupo summary { list-style: none; padding: 16px 18px; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  details.grupo summary::-webkit-details-marker { display: none; }
+  details.grupo summary::after { content: "›"; margin-left: auto; font-size: 24px; color: var(--tx3); transition: transform .2s; }
+  details.grupo[open] summary::after { transform: rotate(90deg); }
+  .ej { border-top: 1px solid var(--line); padding: 14px 18px; }
+  .ej-t { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .datos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .dato { font-size: 13px; background: var(--bg2); border-radius: 8px; padding: 4px 9px; color: var(--tx2); white-space: nowrap; }
+  .dato b { color: var(--tx); }
+  .nota { font-size: 14px; color: var(--tx2); margin: 4px 0 8px; }
+  .ej-pie { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .ej-pie .ultimo { flex: 1 1 160px; font-size: 13px; color: var(--tx3); }
+  .hecho { color: var(--ok); font-weight: 700; }
+
+  .msg-profe { background: var(--azul-s); border: 0; border-left: 5px solid var(--azul); }
+  .msg-profe .de { font-size: 12px; font-weight: 700; color: var(--azul-p); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+  .msg-profe .txt { white-space: pre-wrap; color: var(--tx); font-size: 15.5px; }
+
+  .velo { position: fixed; inset: 0; z-index: 50; background: rgba(22,24,29,.5); display: flex; align-items: flex-end; justify-content: center; animation: fade .18s; }
+  .hoja { width: 100%; max-width: 600px; max-height: 92vh; overflow: auto; background: var(--bg); border-radius: 22px 22px 0 0;
+    padding: 10px 20px calc(22px + var(--safe-b)); animation: sube .22s ease-out; }
+  .hoja .asa { width: 42px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 14px; }
+  .hoja h3 { font: 26px/1.05 var(--titulo); text-transform: uppercase; margin-bottom: 6px; }
+  @keyframes sube { from { transform: translateY(40px); opacity: .4; } }
+  @keyframes fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  .opciones { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; }
+  .opciones button { min-height: 46px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); font-weight: 700; font-size: 16px; }
+  .opciones button.on { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .eva-val { display: flex; align-items: baseline; gap: 10px; }
+  .eva-val b { font: 40px/1 var(--titulo); }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 10px; padding: 0; border: 0; border-radius: 9px; margin: 10px 0 0;
+    background: linear-gradient(90deg, #2BB673, #F2C230 50%, #D64545); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--tx); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid var(--tx); }
+  .escala { display: flex; justify-content: space-between; font-size: 12px; color: var(--tx3); margin-top: 6px; }
+  .fila2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+
+  .graf { margin: 6px 0 16px; }
+  .graf .cab { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .graf .cab b { font: 22px/1 var(--titulo); }
+  .graf svg { width: 100%; height: 120px; display: block; overflow: visible; }
+  .tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tabla th { text-align: left; color: var(--tx3); font-weight: 600; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .tabla td { padding: 8px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tabla td.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .aviso { position: fixed; left: 50%; bottom: calc(98px + var(--safe-b)); transform: translateX(-50%); z-index: 60; max-width: 90vw;
+    background: var(--tx); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: 0 8px 30px rgba(0,0,0,.25); animation: sube .2s; }
+  .aviso.err { background: var(--bad); }
+  .demo { background: #FDF3D0; border: 1px solid #F2DB8A; color: #5C4500; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 14px; }
+  .cargando { display: flex; justify-content: center; padding: 40px 0; }
+  .spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--azul); animation: gira .8s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .vacio-msg { text-align: center; color: var(--tx2); padding: 26px 10px; }
+
+  /* Vista del profe */
+  .slot { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; }
+  .slot.bloq { background: repeating-linear-gradient(135deg, var(--bg2) 0 10px, #EEF0F3 10px 20px); }
+  .slot-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .slot-cab .h { font: 26px/1 var(--titulo); }
+  .slot-cab .sp { flex: 1; }
+  .persona { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px dashed var(--line); }
+  .persona .nom { flex: 1; font-weight: 600; background: none; border: 0; padding: 0; text-align: left; font-size: 15px; }
+  .persona .nom small { display: block; font-weight: 400; color: var(--tx3); font-size: 12.5px; }
+  .asis { display: flex; gap: 4px; }
+  .asis button { width: 40px; height: 38px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; font-weight: 700; color: var(--tx3); }
+  .asis button.si.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .asis button.no.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .mas { width: 36px; height: 38px; border-radius: 10px; border: 0; background: none; font-size: 20px; color: var(--tx3); }
+  .slot-pie { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .usuario { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+  .usuario:first-child { border-top: 0; }
+  .usuario .avatar { flex: none; width: 38px; height: 38px; font-size: 15px; box-shadow: none; background: var(--azul); }
+  .usuario .avatar.pac { background: var(--tx); }
+  .usuario .grow { flex: 1; }
+  .usuario small { color: var(--tx3); font-size: 13px; display: block; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 10px 0 4px; }
+  .stat { background: var(--bg2); border-radius: 12px; padding: 10px; text-align: center; }
+  .stat b { display: block; font: 28px/1.1 var(--titulo); }
+  .stat span { font-size: 12px; color: var(--tx3); font-weight: 600; }
+  .reg { padding: 11px 0; border-top: 1px solid var(--line); }
+  .reg:first-child { border-top: 0; }
+  .opc-lista button { display: block; width: 100%; text-align: left; padding: 14px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 16px; font-weight: 600; }
+  .acceso-entr { border: 0; border-top: 5px solid var(--tx); }
+  .semana { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; background: var(--tx); color: #fff; border: 0; padding: 14px 18px; }
+  .semana .de { width: 100%; font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--oro); }
+  .semana b { font: 22px/1.1 var(--titulo); }
+  .esta-semana { display: inline-flex; align-items: center; gap: 8px; background: var(--azul-s); border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; font-size: 14px; }
+  .esta-semana span { font-size: 11px; font-weight: 700; color: var(--azul-p); text-transform: uppercase; letter-spacing: .6px; }
+  .ej.calent { background: var(--bg2); }
+  .info h4 { margin: 16px 0 8px; font-size: 15px; }
+  .info .kv { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .info .kv span { flex: 0 0 34%; color: var(--tx3); }
+  .info .regla { margin: 0 0 8px; padding-left: 14px; position: relative; color: var(--tx); font-size: 14.5px; }
+  .info .regla::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--oro); }
+  .scroll { overflow-x: auto; margin: 0 -4px; }
+  .tabla.prog td, .tabla.prog th { white-space: nowrap; font-size: 13px; }
+  .tabla tr.actual td { background: var(--azul-s); font-weight: 600; }
+  .escala010 { display: grid; grid-template-columns: repeat(11, minmax(0,1fr)); gap: 4px; }
+  .escala010 button { min-height: 42px; padding: 0; border-radius: 9px; border: 1.5px solid var(--line); background: var(--bg); font-weight: 700; font-size: 15px; }
+  .escala010 button.on { color: #fff; border-color: transparent; }
+  .escala010 button.on.n0, .escala010 button.on.n1, .escala010 button.on.n2 { background: #17865A; }
+  .escala010 button.on.n3, .escala010 button.on.n4 { background: #C98A00; }
+  .escala010 button.on.n5, .escala010 button.on.n6 { background: #E0662B; }
+  .escala010 button.on.n7, .escala010 button.on.n8, .escala010 button.on.n9, .escala010 button.on.n10 { background: #C93A3A; }
+  .escala-txt { margin-top: 6px; min-height: 20px; }
+  .pend24 { border: 0; border-left: 5px solid var(--oro); background: #FFFBEB; }
+  .pend24 .de, .cierre .de { font-size: 12px; font-weight: 700; color: #7A5A00; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
+  .cierre { border: 2px dashed var(--line); background: var(--bg); }
+  .control { background: var(--bg); }
+  .srpe { padding: 12px 0; font: 24px/1 var(--titulo); }
+  table.series { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+  table.series th:nth-child(1) { width: 30px; } table.series th:nth-child(3) { width: 26%; } table.series th:nth-child(4) { width: 25%; }
+  table.series select { width: 100%; padding: 10px 4px; font-weight: 600; }
+  table.series th { font-size: 12px; color: var(--tx3); text-align: left; padding: 0 4px 6px; font-weight: 600; }
+  table.series td { padding: 4px; }
+  table.series td.n-serie { width: 28px; font: 20px/1 var(--titulo); color: var(--tx3); text-align: center; }
+  table.series input, table.series select { padding: 10px 8px; }
+  details.eva-opc { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  details.eva-opc summary { font-weight: 600; font-size: 14.5px; cursor: pointer; }
+  details.eva-opc[open] summary { margin-bottom: 10px; }
+  .barra { display: grid; grid-template-columns: 52px minmax(0,1fr) 46px; gap: 8px; align-items: center; font-size: 13px; margin-top: 8px; }
+  .barra .pista { height: 12px; background: var(--bg2); border-radius: 6px; overflow: hidden; }
+  .barra .pista i { display: block; height: 100%; background: var(--azul); border-radius: 6px; }
+  .barra b { text-align: right; font-variant-numeric: tabular-nums; }
+  .instalar { display: flex; gap: 12px; align-items: center; }
+  .instalar p { margin: 0; flex: 1; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" role="img" aria-label="Gravity Room" xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 955 260" ><g transform="translate(0 10) scale(0.9)"><g stroke-linecap="round"><line x1="62" y1="8" x2="62" y2="44" stroke="#16181D" stroke-width="5"/><line x1="96" y1="2" x2="96" y2="52" stroke="#16181D" stroke-width="5"/><line x1="130" y1="14" x2="130" y2="42" stroke="#16181D" stroke-width="5"/></g><g transform="rotate(30 100 120)"><path d="M65 90 H100 V150 H65 a30 30 0 0 1 0 -60 Z" fill="#3B63F0"/><rect x="35" y="90" width="130" height="60" rx="30" fill="none" stroke="#16181D" stroke-width="9"/><line x1="100" y1="90" x2="100" y2="150" stroke="#16181D" stroke-width="9"/></g><g stroke="#16181D" stroke-linecap="round"><line x1="40" y1="206" x2="160" y2="206" stroke-width="7"/><line x1="28" y1="196" x2="16" y2="186" stroke-width="5"/><line x1="172" y1="196" x2="184" y2="186" stroke-width="5"/></g></g><path d="M255.83984375 162.5Q233.75 162.5 233.75 130.859375V86.38671875Q233.75 57.5 259.0625 57.5Q269.4921875 57.5 275.05859375 61.689453125Q280.625 65.87890625 282.734375 73.90625Q284.84375 81.93359375 284.84375 93.4765625H264.6875V84.3359375Q264.6875 80.99609375 263.779296875 78.740234375Q262.87109375 76.484375 260.0 76.484375Q256.42578125 76.484375 255.283203125 78.88671875Q254.140625 81.2890625 254.140625 84.16015625V134.140625Q254.140625 138.30078125 255.224609375 140.908203125Q256.30859375 143.515625 259.47265625 143.515625Q262.75390625 143.515625 263.837890625 140.908203125Q264.921875 138.30078125 264.921875 134.0234375V119.31640625H259.4140625V101.50390625H284.609375V161.5625H276.34765625L272.83203125 152.890625Q267.44140625 162.5 255.83984375 162.5Z M294.75390625 161.5625V58.4375H326.39453125Q334.3046875 58.4375 338.34765625 62.041015625Q342.390625 65.64453125 343.767578125 72.119140625Q345.14453125 78.59375 345.14453125 87.32421875Q345.14453125 95.76171875 343.005859375 100.80078125Q340.8671875 105.83984375 334.94921875 107.7734375Q339.8125 108.76953125 341.775390625 112.607421875Q343.73828125 116.4453125 343.73828125 122.5390625V161.5625H323.40625V121.19140625Q323.40625 116.6796875 321.560546875 115.595703125Q319.71484375 114.51171875 315.61328125 114.51171875V161.5625ZM315.73046875 96.640625H320.7109375Q324.98828125 96.640625 324.98828125 87.32421875Q324.98828125 81.2890625 324.05078125 79.4140625Q323.11328125 77.5390625 320.53515625 77.5390625H315.73046875Z M351.12890625 161.5625 361.08984375 58.4375H396.0703125L405.85546875 161.5625H386.34375L384.87890625 144.921875H372.45703125L371.16796875 161.5625ZM373.921875 128.45703125H383.296875L378.78515625 76.015625H377.84765625Z M423.67578125 161.5625 410.9609375 58.37890625H430.58984375L438.1484375 128.57421875L444.88671875 58.37890625H464.515625L451.80078125 161.5625Z M471.5546875 161.5625V58.4375H491.4765625V161.5625Z M510.52734375 161.5625V78.2421875H498.28125V58.4375H543.3984375V78.2421875H531.15234375V161.5625Z M563.62109375 161.5625V127.63671875L547.15625 58.4375H567.60546875L573.34765625 93.359375L579.08984375 58.4375H599.48046875L583.07421875 127.63671875V161.5625Z" fill="#16181D"/><path d="M631.0953125 161.5625V58.4375H662.7359375Q670.64609375 58.4375 674.6890625 62.041015625Q678.73203125 65.64453125 680.108984375 72.119140625Q681.4859375 78.59375 681.4859375 87.32421875Q681.4859375 95.76171875 679.347265625 100.80078125Q677.20859375 105.83984375 671.290625 107.7734375Q676.15390625 108.76953125 678.116796875 112.607421875Q680.0796875 116.4453125 680.0796875 122.5390625V161.5625H659.74765625V121.19140625Q659.74765625 116.6796875 657.901953125 115.595703125Q656.05625 114.51171875 651.9546875 114.51171875V161.5625ZM652.071875 96.640625H657.05234375Q661.3296875 96.640625 661.3296875 87.32421875Q661.3296875 81.2890625 660.3921875 79.4140625Q659.4546875 77.5390625 656.8765625 77.5390625H652.071875Z M714.8921875 162.5Q702.52890625 162.5 695.995703125 155.029296875Q689.4625 147.55859375 689.4625 133.4375V84.453125Q689.4625 71.2109375 695.937109375 64.35546875Q702.41171875 57.5 714.8921875 57.5Q727.37265625 57.5 733.847265625 64.35546875Q740.321875 71.2109375 740.321875 84.453125V133.4375Q740.321875 147.55859375 733.788671875 155.029296875Q727.25546875 162.5 714.8921875 162.5ZM715.06796875 143.515625Q719.75546875 143.515625 719.75546875 134.43359375V84.1015625Q719.75546875 76.484375 715.18515625 76.484375Q710.02890625 76.484375 710.02890625 84.27734375V134.55078125Q710.02890625 139.35546875 711.20078125 141.435546875Q712.37265625 143.515625 715.06796875 143.515625Z M775.2515625 162.5Q762.88828125 162.5 756.355078125 155.029296875Q749.821875 147.55859375 749.821875 133.4375V84.453125Q749.821875 71.2109375 756.296484375 64.35546875Q762.77109375 57.5 775.2515625 57.5Q787.73203125 57.5 794.206640625 64.35546875Q800.68125 71.2109375 800.68125 84.453125V133.4375Q800.68125 147.55859375 794.148046875 155.029296875Q787.61484375 162.5 775.2515625 162.5ZM775.42734375 143.515625Q780.11484375 143.515625 780.11484375 134.43359375V84.1015625Q780.11484375 76.484375 775.54453125 76.484375Q770.38828125 76.484375 770.38828125 84.27734375V134.55078125Q770.38828125 139.35546875 771.56015625 141.435546875Q772.73203125 143.515625 775.42734375 143.515625Z M811.0015625 161.5625V58.4375H842.4078125L851.0796875 121.30859375L859.69296875 58.4375H891.3921875V161.5625H872.525V87.265625L860.6890625 161.5625H842.1734375L829.634375 87.265625V161.5625Z" fill="#3B63F0"/></svg>
+  <div class="sp"></div>
+  <button class="chip-user solo" id="btnUsuario" hidden></button>
+</header>
+<main id="app"><div class="cargando"><div class="spin"></div></div></main>
+<nav class="tabs" id="tabs" hidden></nav>
+
+<script>
+/* ================================================================
+ *  CONFIGURACIÓN — pega aquí el link de tu Aplicación web de Apps Script.
+ *  Si queda vacío, la app funciona en MODO DEMOSTRACIÓN con datos de prueba.
+ * ================================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbw7WHNvjzH8djkOcHl5ihcjmU87DlEV-xWF4sFZJJaGhg6MKgcTAOgZnFe0fvOqGYwo8A/exec';
+
+{
+/* ---------------- utilidades ---------------- */
+const $app = document.getElementById('app');
+const DEMO = !API_URL;
+const SIMBOLO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220"><g stroke-linecap="round"><line x1="62" y1="8" x2="62" y2="44" stroke="#16181D" stroke-width="5"/><line x1="96" y1="2" x2="96" y2="52" stroke="#16181D" stroke-width="5"/><line x1="130" y1="14" x2="130" y2="42" stroke="#16181D" stroke-width="5"/></g><g transform="rotate(30 100 120)"><path d="M65 90 H100 V150 H65 a30 30 0 0 1 0 -60 Z" fill="#3B63F0"/><rect x="35" y="90" width="130" height="60" rx="30" fill="none" stroke="#16181D" stroke-width="9"/><line x1="100" y1="90" x2="100" y2="150" stroke="#16181D" stroke-width="9"/></g><g stroke="#16181D" stroke-linecap="round"><line x1="40" y1="206" x2="160" y2="206" stroke-width="7"/><line x1="28" y1="196" x2="16" y2="186" stroke-width="5"/><line x1="172" y1="196" x2="184" y2="186" stroke-width="5"/></g></svg>`;
+const store = {
+  get(k) { try { return localStorage.getItem('gr_' + k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem('gr_' + k) : localStorage.setItem('gr_' + k, v); } catch (e) {} }
+};
+const estado = { token: store.get('token'), nombre: store.get('nombre') || '', rol: store.get('rol') || '', vista: 'inicio', config: { cupos: 3, horasCancelacion: 12 } };
+const esProfe = () => estado.rol === 'admin';
+
+function el(tag, attrs, ...hijos) {
+  const n = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = v;
+    else if (k === 'html') n.innerHTML = v; // solo contenido fijo nuestro (íconos)
+    else if (k === 'value') n.value = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  hijos.flat(3).forEach(h => { if (h == null || h === false) return; n.append(h.nodeType ? h : document.createTextNode(String(h))); });
+  return n;
+}
+const limpiar = arr => arr.flat(3).filter(n => n != null && n !== false);
+function pintar(...nodos) { $app.replaceChildren(...limpiar(nodos)); window.scrollTo(0, 0); }
+function cargando() { pintar(el('div', { class: 'cargando' }, el('div', { class: 'spin' }))); }
+function aviso(txt, err) {
+  document.querySelectorAll('.aviso').forEach(a => a.remove());
+  const a = el('div', { class: 'aviso' + (err ? ' err' : ''), role: 'status' }, txt);
+  document.body.append(a); setTimeout(() => a.remove(), 3200);
+}
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const fdate = f => { const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const fechaLarga = f => { const d = fdate(f); return DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_L[d.getMonth()]; };
+const fechaCorta = f => { const d = fdate(f); return d.getDate() + ' ' + MESES[d.getMonth()]; };
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+const hoyStr = () => new Date().toLocaleDateString('sv-SE');
+const iniciales = s => String(s || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+const evaClase = v => +v >= 6 ? 'bad' : +v >= 3 ? 'warn' : 'ok';
+
+/* ---------------- comunicación con el motor ---------------- */
+async function api(action, datos = {}) {
+  const cuerpo = Object.assign({ action }, datos);
+  if (estado.token && !('token' in cuerpo)) cuerpo.token = estado.token;
+  let r;
+  try {
+    if (DEMO) r = await demo(cuerpo);
+    else {
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo) });
+      r = await res.json();
+    }
+  } catch (e) { throw new Error('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
+  if (!r.ok) {
+    if (r.error === 'SESION') { const eraEntr = esProfe(); cerrarSesionLocal(); aviso('Tu sesión expiró. Ingresa de nuevo.', true); irA('ingresar', { portal: eraEntr ? 'entrenador' : 'usuario' }); throw new Error('SESION_MANEJADA'); }
+    throw new Error(r.error || 'Algo falló.');
+  }
+  return r.data;
+}
+const error = e => { if (e.message !== 'SESION_MANEJADA') aviso(e.message, true); };
+
+function guardarSesion(d) {
+  Object.assign(estado, { token: d.token, nombre: d.nombre, rol: d.rol });
+  store.set('token', d.token); store.set('nombre', d.nombre); store.set('rol', d.rol);
+}
+function cerrarSesionLocal() {
+  Object.assign(estado, { token: null, nombre: '', rol: '' });
+  ['token', 'nombre', 'rol'].forEach(k => store.set(k, null));
+  pautaCache = null; usuariosCache = null;
+}
+
+/* ---------------- navegación ---------------- */
+const ICON = {
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>',
+  pesa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg>',
+  gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c1.8.6 3 2 3.5 5"/></svg>',
+  pulso: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>'
+};
+const TABS_USUARIO = [['reservar', 'Reservar', ICON.cal], ['turnos', 'Mis turnos', ICON.lista], ['pauta', 'Mi pauta', ICON.pesa]];
+const TABS_PROFE = [['agenda', 'Agenda', ICON.cal], ['usuarios', 'Usuarios', ICON.gente], ['registros', 'Registros', ICON.pulso]];
+function pintarTabs() {
+  const nav = document.getElementById('tabs'), btnU = document.getElementById('btnUsuario');
+  btnU.hidden = false;
+  if (!estado.token) {
+    nav.hidden = true; btnU.className = 'chip-user solo'; btnU.textContent = 'Ingresar'; btnU.onclick = () => irA('ingresar', { portal: 'usuario' }); return;
+  }
+  btnU.className = 'chip-user';
+  btnU.replaceChildren(el('span', { class: 'avatar' }, iniciales(estado.nombre)), el('span', null, estado.nombre || 'Mi cuenta'));
+  btnU.onclick = () => irA('cuenta');
+  nav.hidden = false;
+  nav.replaceChildren(...(esProfe() ? TABS_PROFE : TABS_USUARIO).map(([v, t, ic]) => {
+    const b = el('button', { class: estado.vista === v || (v === 'usuarios' && estado.vista === 'ficha') ? 'on' : '', onclick: () => irA(v) });
+    b.innerHTML = ic; b.append(el('span', null, t)); return b;
+  }));
+}
+const VISTAS = {};
+function irA(v, extra) {
+  estado.vista = v; pintarTabs();
+  (VISTAS[v] || VISTAS.inicio)(extra);
+}
+const bannerDemo = () => DEMO ? el('div', { class: 'demo' }, 'Modo demostración con datos de prueba. Entra con cualquier correo y la contraseña demo1234, por el ingreso de atletas o por el de entrenador. Código de verificación: 123456.') : null;
+
+function hojaInferior(...contenido) {
+  const hoja = el('div', { class: 'hoja', role: 'dialog', 'aria-modal': 'true' }, el('div', { class: 'asa' }), ...limpiar(contenido));
+  const velo = el('div', { class: 'velo', onclick: ev => { if (ev.target === velo) cerrar(); } }, hoja);
+  function cerrar() { velo.remove(); document.body.style.overflow = ''; }
+  document.body.append(velo); document.body.style.overflow = 'hidden';
+  return { cerrar, hoja };
+}
+function confirmar(titulo, texto, boton, accion, peligro = true) {
+  const btn = el('button', { class: 'btn ' + (peligro ? 'peligro' : ''), style: 'margin-top:16px' }, boton);
+  const h = hojaInferior(el('h3', null, titulo), el('p', { class: 'muted' }, texto), btn,
+    el('button', { class: 'btn sec', style: 'margin-top:10px', onclick: () => h.cerrar() }, 'Volver'));
+  btn.onclick = async () => { btn.disabled = true; try { await accion(); h.cerrar(); } catch (e) { error(e); btn.disabled = false; } };
+}
+
+/* ================================================================
+ *  VISTAS PÚBLICAS
+ * ================================================================ */
+VISTAS.inicio = () => {
+  if (estado.token) return irA(esProfe() ? 'agenda' : 'reservar');
+  const deco = el('span', { html: SIMBOLO.replace('<svg', '<svg class="deco"').replace(/#16181D/g, '#FFFFFF') });
+  pintar(
+    bannerDemo(),
+    el('h1', null, 'Entrena. Recupérate. ', el('span', { class: 'az' }, 'Vuelve más fuerte.')),
+    el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, 'Entrenamiento y kinesiología · máximo ' + estado.config.cupos + ' personas por turno.'),
+    el('div', { class: 'card hero' }, deco,
+      el('h3', null, '¿Primera vez?'),
+      el('p', null, 'Agenda tu evaluación inicial. Solo necesitas tu nombre y tu correo.'),
+      el('button', { class: 'btn', onclick: () => irA('evaluacion') }, 'Agendar evaluación')),
+    el('div', { class: 'card' },
+      el('h3', null, 'Ya entreno aquí'),
+      el('p', null, 'Reserva tus turnos, revisa tu pauta y registra tu RIR y EVA.'),
+      el('button', { class: 'btn sec', onclick: () => irA('ingresar', { portal: 'usuario' }) }, 'Ingreso atletas y pacientes')),
+    tarjetaInstalar(),
+    el('div', { style: 'text-align:center;margin:18px 0 4px' }, el('button', { class: 'link', onclick: () => irA('ingresar', { portal: 'entrenador' }) }, 'Ingreso entrenador ›')));
+};
+
+let instalarEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalarEvt = e; });
+function tarjetaInstalar() {
+  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return el('div', { class: 'card instalar' },
+    el('p', null, ios ? 'Instálala en tu iPhone: toca Compartir y luego "Agregar a inicio".' : 'Instala la app en tu celular para tenerla a mano.'),
+    ios ? null : el('button', { class: 'btn mini sec', onclick: () => {
+      if (instalarEvt) { instalarEvt.prompt(); instalarEvt = null; }
+      else aviso('Abre el menú del navegador (⋮) y elige "Instalar app".');
+    } }, 'Instalar'));
+}
+
+/** Selector de días + turnos para reservar. */
+async function selectorTurnos(contenedor, alElegir, opciones = {}) {
+  contenedor.replaceChildren(el('div', { class: 'cargando' }, el('div', { class: 'spin' })));
+  let dias;
+  try { dias = await api('turnos', opciones.publico ? { token: '' } : {}); }
+  catch (e) { error(e); contenedor.replaceChildren(el('p', { class: 'vacio-msg' }, 'No pudimos cargar los turnos.')); return; }
+  const conTurnos = dias.filter(d => d.turnos.length);
+  if (!conTurnos.length) { contenedor.replaceChildren(el('p', { class: 'vacio-msg' }, 'No hay turnos disponibles por ahora.')); return; }
+  let sel = (conTurnos.find(d => d.turnos.some(t => t.abierto && t.libres > 0)) || conTurnos[0]).fecha;
+  const filaDias = el('div', { class: 'dias' }), lista = el('div', { class: 'turnos' });
+  const conCuenta = !opciones.publico && !!estado.token;
+  function dibujar() {
+    filaDias.replaceChildren(...conTurnos.map(d => {
+      const f = fdate(d.fecha), hay = d.turnos.some(t => t.abierto && t.libres > 0);
+      return el('button', { class: 'dia' + (d.fecha === sel ? ' sel' : '') + (hay ? '' : ' vacio') + (d.fecha === hoyStr() ? ' hoy' : ''), onclick: () => { sel = d.fecha; dibujar(); } },
+        el('small', null, DIAS_C[f.getDay()]), el('b', null, f.getDate()));
+    }));
+    const dia = conTurnos.find(d => d.fecha === sel);
+    lista.replaceChildren(el('div', { class: 'muted' }, cap(fechaLarga(dia.fecha))), ...dia.turnos.map(t => {
+      const lleno = t.libres <= 0, cerrado = !t.abierto;
+      let estadoTxt;
+      if (t.mio) estadoTxt = el('span', { class: 'tag' }, 'Reservado');
+      else if (cerrado) estadoTxt = 'No disponible';
+      else if (lleno) estadoTxt = t.espera ? el('span', { class: 'tag oro' }, 'En lista de espera') : (conCuenta ? 'Completo · avísame' : 'Completo');
+      else estadoTxt = t.libres === 1 ? 'Queda 1 cupo' : 'Quedan ' + t.libres + ' cupos';
+      const puntos = el('div', { class: 'cupos', 'aria-hidden': 'true' }, Array.from({ length: estado.config.cupos }, (_, i) => el('i', { class: i < t.libres ? 'on' : '' })));
+      const deshabilitado = cerrado || t.mio || (lleno && !conCuenta);
+      return el('button', { class: 'turno' + (lleno ? ' lleno' : '') + (cerrado ? ' cerrado' : '') + (t.mio ? ' mio' : ''), disabled: deshabilitado || null,
+        onclick: () => lleno ? listaEspera(dia, t, () => selectorTurnos(contenedor, alElegir, opciones)) : alElegir(dia, t) },
+        el('span', { class: 'h' }, t.hora), el('span', { class: 'info' }, estadoTxt), puntos);
+    }));
+  }
+  dibujar();
+  contenedor.replaceChildren(filaDias, lista);
+}
+
+function listaEspera(dia, t, recargar) {
+  const salir = !!t.espera;
+  confirmar(salir ? 'Estás en la lista' : 'Turno completo',
+    salir ? 'Te avisaremos por correo si se libera un cupo el ' + fechaLarga(dia.fecha) + ' a las ' + t.hora + '. ¿Quieres salir de la lista?'
+      : '¿Quieres que te avisemos por correo si se libera un cupo el ' + fechaLarga(dia.fecha) + ' a las ' + t.hora + '? El cupo es para quien reserve primero.',
+    salir ? 'Salir de la lista' : 'Avísame si se libera',
+    async () => { await api('esperar', { fecha: dia.fecha, hora: t.hora, salir }); aviso(salir ? 'Saliste de la lista' : 'Te avisaremos ✔'); recargar(); }, salir);
+}
+
+VISTAS.evaluacion = () => {
+  const cont = el('div');
+  pintar(el('button', { class: 'link', onclick: () => irA('inicio') }, '‹ Volver'),
+    el('h1', null, 'Agenda tu evaluación'), el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, 'Elige el día y la hora. Cada turno dura 60 minutos.'), bannerDemo(), cont);
+  selectorTurnos(cont, (dia, t) => {
+    const n = el('input', { autocomplete: 'given-name', placeholder: 'Tu nombre' });
+    const a = el('input', { autocomplete: 'family-name', placeholder: 'Tu apellido' });
+    const m = el('input', { type: 'email', autocomplete: 'email', inputmode: 'email', placeholder: 'tucorreo@ejemplo.cl' });
+    const btn = el('button', { class: 'btn', style: 'margin-top:20px' }, 'Confirmar evaluación');
+    const h = hojaInferior(el('h3', null, 'Evaluación'), el('p', { class: 'muted' }, cap(fechaLarga(dia.fecha)) + ' · ' + t.hora + ' hrs'),
+      el('div', { class: 'fila2' }, el('div', null, el('label', null, 'Nombre'), n), el('div', null, el('label', null, 'Apellido'), a)),
+      el('label', null, 'Correo electrónico'), m, btn,
+      el('p', { class: 'muted', style: 'margin-top:12px' }, 'Te llegará la confirmación por correo y un recordatorio el día anterior. Puedes cancelar hasta ' + estado.config.horasCancelacion + ' horas antes.'));
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await api('reservarEvaluacion', { token: '', fecha: dia.fecha, hora: t.hora, nombre: n.value, apellido: a.value, email: m.value });
+        h.cerrar();
+        pintar(el('div', { class: 'card hero', style: 'margin-top:20px' }, el('h3', null, '¡Listo, ' + n.value.trim() + '!'),
+          el('p', null, 'Tu evaluación quedó agendada para el ' + fechaLarga(dia.fecha) + ' a las ' + t.hora + ' hrs. Te enviamos la confirmación a ' + m.value.trim() + '.'),
+          el('button', { class: 'btn sec', onclick: () => irA('inicio') }, 'Volver al inicio')));
+      } catch (e) { error(e); btn.disabled = false; }
+    };
+  }, { publico: true });
+};
+
+/* Dos ingresos separados: atletas/pacientes ('usuario') y entrenador ('entrenador'). */
+const PORTALES = {
+  usuario: { titulo: 'Ingreso atletas y pacientes', sub: 'Reserva tus turnos, revisa tu pauta y registra tu RIR y EVA.' },
+  entrenador: { titulo: 'Ingreso entrenador', sub: 'Agenda, asistencia, usuarios, pautas y registros de Gravity Room.' }
+};
+VISTAS.ingresar = ({ portal = 'usuario' } = {}) => {
+  if (estado.token) return irA('inicio');
+  const P = PORTALES[portal], esEntr = portal === 'entrenador';
+  if (esEntr && location.hash !== '#entrenador') history.replaceState(null, '', '#entrenador');
+  if (!esEntr && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  const m = el('input', { type: 'email', autocomplete: 'email', inputmode: 'email', placeholder: esEntr ? 'correo del entrenador' : 'tucorreo@ejemplo.cl' });
+  const p = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Tu contraseña' });
+  const btn = el('button', { class: 'btn' + (esEntr ? ' osc' : ''), style: 'margin-top:20px', type: 'submit' }, esEntr ? 'Ingresar como entrenador' : 'Ingresar');
+  const form = el('form', { onsubmit: async ev => {
+    ev.preventDefault(); btn.disabled = true;
+    try { const d = await api('login', { token: '', email: m.value, password: p.value, portal }); guardarSesion(d); aviso('¡Hola, ' + d.nombre + '!'); irA('inicio'); }
+    catch (e) { error(e); btn.disabled = false; }
+  } }, el('label', { style: 'margin-top:0' }, 'Correo electrónico'), m, el('label', null, 'Contraseña'), p, btn,
+    el('div', { style: 'text-align:center;margin-top:6px' }, el('button', { class: 'link', type: 'button', onclick: () => irA('codigo', { modo: 'olvido', email: m.value, portal }) }, 'Olvidé mi contraseña')));
+  const insignia = el('span', { class: 'tag ' + (esEntr ? 'oro' : '') }, esEntr ? 'Entrenador' : 'Atletas y pacientes');
+  pintar(el('button', { class: 'link', onclick: () => { history.replaceState(null, '', location.pathname); irA('inicio'); } }, '‹ Volver'),
+    insignia, el('h1', { style: 'margin-top:10px' }, P.titulo), el('div', { class: 'raya' }), el('p', { class: 'sub' }, P.sub), bannerDemo(),
+    el('div', { class: 'card' + (esEntr ? ' acceso-entr' : '') }, form),
+    esEntr
+      ? el('div', { class: 'card' }, el('h3', null, '¿Primera vez?'), el('p', null, 'Crea tu contraseña con el código que te llega al correo de entrenador.'),
+          el('button', { class: 'btn sec', onclick: () => irA('codigo', { modo: 'crear', email: m.value, portal }) }, 'Crear contraseña'),
+          el('p', { class: 'muted', style: 'margin:12px 0 0' }, 'Consejo: guarda esta página en tu celular. Su link termina en #entrenador y abre directo este ingreso.'))
+      : el('div', { class: 'card' }, el('h3', null, '¿Primera vez en la app?'),
+          el('p', null, 'Si tu entrenador ya te registró, crea tu contraseña con un código que te llega al correo.'),
+          el('button', { class: 'btn sec', onclick: () => irA('codigo', { modo: 'crear', email: m.value, portal }) }, 'Crear cuenta')),
+    el('div', { style: 'text-align:center;margin-top:8px' }, el('button', { class: 'link', onclick: () => irA('ingresar', { portal: esEntr ? 'usuario' : 'entrenador' }) },
+      esEntr ? '¿Eres atleta o paciente? Ingresa aquí' : '¿Eres el entrenador? Ingreso entrenador')));
+};
+VISTAS.entrenador = () => irA('ingresar', { portal: 'entrenador' });
+
+VISTAS.codigo = ({ modo, email, portal = 'usuario' } = {}) => {
+  const crear = modo === 'crear', esEntr = portal === 'entrenador';
+  const m = el('input', { type: 'email', autocomplete: 'email', inputmode: 'email', value: email || '', placeholder: 'tucorreo@ejemplo.cl' });
+  const paso1 = el('button', { class: 'btn' + (esEntr ? ' osc' : ''), style: 'margin-top:18px' }, 'Enviarme el código');
+  const caja = el('div');
+  paso1.onclick = async () => {
+    paso1.disabled = true;
+    try {
+      await api('solicitarCodigo', { token: '', email: m.value });
+      m.disabled = true; paso1.hidden = true;
+      const c = el('input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '6 dígitos', style: 'letter-spacing:6px;font-size:22px;text-align:center' });
+      const p1 = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Mínimo 8 caracteres' });
+      const p2 = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Repite la contraseña' });
+      const ok = el('button', { class: 'btn' + (esEntr ? ' osc' : ''), style: 'margin-top:20px' }, crear ? (esEntr ? 'Crear contraseña' : 'Crear mi cuenta') : 'Cambiar contraseña');
+      ok.onclick = async () => {
+        if (p1.value !== p2.value) return aviso('Las contraseñas no coinciden.', true);
+        ok.disabled = true;
+        try { const d = await api('definirClave', { token: '', email: m.value, codigo: c.value, password: p1.value, portal: estado.token ? '' : portal }); guardarSesion(d); aviso(crear ? '¡Listo!' : 'Contraseña actualizada'); irA('inicio'); }
+        catch (e) { error(e); ok.disabled = false; }
+      };
+      caja.replaceChildren(el('p', { class: 'muted', style: 'margin-top:14px' }, 'Si tu correo está registrado, te llegó un código. Revisa también la carpeta de spam.'),
+        el('label', null, 'Código'), c, el('label', null, 'Nueva contraseña'), p1, el('label', null, 'Repetir contraseña'), p2, ok);
+      c.focus();
+    } catch (e) { error(e); paso1.disabled = false; }
+  };
+  pintar(el('button', { class: 'link', onclick: () => estado.token ? irA('cuenta') : irA('ingresar', { portal }) }, '‹ Volver'),
+    el('span', { class: 'tag ' + (esEntr ? 'oro' : '') }, esEntr ? 'Entrenador' : 'Atletas y pacientes'),
+    el('h1', { style: 'margin-top:10px' }, crear ? (esEntr ? 'Crear contraseña' : 'Crear cuenta') : 'Nueva contraseña'), el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, crear ? (esEntr ? 'Usa el correo de entrenador que quedó en la planilla.' : 'Usa el mismo correo que le diste a tu entrenador.') : 'Te enviaremos un código para crear una contraseña nueva.'), bannerDemo(),
+    el('div', { class: 'card' }, el('label', { style: 'margin-top:0' }, 'Correo electrónico'), m, paso1, caja));
+};
+
+VISTAS.cancelarLink = ({ id, k }) => {
+  const btn = el('button', { class: 'btn peligro', style: 'margin-top:6px' }, 'Sí, cancelar mi turno');
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try { await api('cancelarConClave', { token: '', id, k }); history.replaceState(null, '', location.pathname);
+      pintar(el('div', { class: 'card', style: 'margin-top:20px' }, el('h3', null, 'Turno cancelado'), el('p', null, 'Te enviamos la confirmación por correo.'), el('button', { class: 'btn', onclick: () => irA('evaluacion') }, 'Agendar otra hora'))); }
+    catch (e) { error(e); btn.disabled = false; }
+  };
+  pintar(el('h1', null, 'Cancelar turno'), el('div', { class: 'raya' }), el('div', { class: 'card' },
+    el('p', null, '¿Seguro que quieres cancelar tu turno? Solo se puede cancelar con ' + estado.config.horasCancelacion + ' horas de anticipación.'), btn,
+    el('button', { class: 'btn sec', style: 'margin-top:10px', onclick: () => { history.replaceState(null, '', location.pathname); irA('inicio'); } }, 'No, mantenerlo')));
+};
+
+/* ================================================================
+ *  VISTAS DE ATLETAS Y PACIENTES
+ * ================================================================ */
+function tarjetaMensaje(msg, fecha) {
+  if (!msg) return null;
+  return el('div', { class: 'card msg-profe' }, el('div', { class: 'de' }, 'Indicación de tu profe' + (fecha ? ' · ' + fechaCorta(fecha) : '')), el('div', { class: 'txt' }, msg));
+}
+
+VISTAS.reservar = () => {
+  if (!estado.token) return irA('ingresar');
+  const cont = el('div'), msg = el('div');
+  pintar(el('h1', null, 'Hola, ', el('span', { class: 'az' }, estado.nombre || '')), el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, 'Elige tu próximo turno.'), bannerDemo(), msg, cont);
+  api('perfil').then(p => { msg.replaceChildren(...limpiar([tarjetaPendiente24(p.pendiente24, () => VISTAS.reservar()), tarjetaMensaje(p.mensaje, p.mensajeFecha)])); }).catch(() => {});
+  const recargar = () => selectorTurnos(cont, (dia, t) => confirmar('Confirmar turno', cap(fechaLarga(dia.fecha)) + ' · ' + t.hora + ' hrs · 60 min. Puedes cancelar hasta ' + estado.config.horasCancelacion + ' horas antes.', 'Reservar',
+    async () => { await api('reservar', { fecha: dia.fecha, hora: t.hora }); aviso('Turno reservado ✔'); recargar(); }, false));
+  recargar();
+};
+
+VISTAS.turnos = async () => {
+  if (!estado.token) return irA('ingresar');
+  cargando();
+  let lista;
+  try { lista = await api('misReservas'); } catch (e) { error(e); lista = []; }
+  if (estado.vista !== 'turnos') return;
+  pintar(el('h1', null, 'Mis turnos'), el('div', { class: 'raya' }), el('p', { class: 'sub' }, 'Tus próximas reservas. Te llega un recordatorio el día anterior.'),
+    lista.length ? lista.map(r => {
+      const f = fdate(r.fecha);
+      const accion = r.cancelable
+        ? el('button', { class: 'btn mini peligro', onclick: () => confirmar('¿Cancelar este turno?', cap(fechaLarga(r.fecha)) + ' · ' + r.hora + ' hrs', 'Sí, cancelar',
+            async () => { await api('cancelar', { id: r.id }); aviso('Turno cancelado'); VISTAS.turnos(); }) }, 'Cancelar')
+        : el('span', { class: 'tag warn' }, 'Menos de ' + estado.config.horasCancelacion + ' h');
+      return el('div', { class: 'card fila' },
+        el('div', { class: 'fecha-box' }, el('small', null, MESES[f.getMonth()]), el('b', null, f.getDate())),
+        el('div', { class: 'grow' }, el('b', null, cap(DIAS_L[f.getDay()]) + ' · ' + r.hora), el('div', { class: 'muted' }, r.tipo)), accion);
+    }) : el('div', { class: 'vacio-msg' }, el('p', null, 'No tienes turnos reservados.'), el('button', { class: 'btn', onclick: () => irA('reservar') }, 'Reservar un turno')),
+    lista.some(r => !r.cancelable) ? el('p', { class: 'muted' }, 'Los turnos a menos de ' + estado.config.horasCancelacion + ' horas no se pueden cancelar desde la app. Avísale directamente a tu profe.') : null);
+};
+
+let pautaCache = null, bloqueSel = 0;
+VISTAS.pauta = async forzar => {
+  if (!estado.token) return irA('ingresar');
+  if (!pautaCache || forzar === true) {
+    cargando();
+    try { pautaCache = await api('pauta'); } catch (e) { error(e); pautaCache = null; }
+    if (estado.vista !== 'pauta') return;
+  }
+  const P = pautaCache || { bloques: [] };
+  const recargar = () => VISTAS.pauta(true);
+  const cab = [el('h1', null, 'Mi pauta'), el('div', { class: 'raya' }), tarjetaPendiente24(P.pendiente24, recargar), tarjetaMensaje(P.mensaje, P.mensajeFecha)];
+  if (!P.bloques.length) return pintar(cab, el('div', { class: 'vacio-msg' }, P.mensajePauta || 'Aún no hay una pauta cargada.'));
+  if (bloqueSel > P.bloques.length) bloqueSel = 0;
+  const b = P.bloques[bloqueSel];
+  pintar(cab,
+    P.conControl ? tarjetaControl(P.control, recargar) : null,
+    el('p', { class: 'sub' }, 'Registra tus series al terminar cada ejercicio y cierra la sesión al final.'),
+    vistaPauta(P, bloqueSel, i => { bloqueSel = i; VISTAS.pauta(); }, true),
+    b ? tarjetaCierre(P, b, recargar) : null);
+};
+
+/* ---------- escala 0–10 con botones (EVA, RPE) ---------- */
+function escala010(etiquetas, alCambiar, inicial = null) {
+  let val = inicial;
+  const caja = el('div', { class: 'escala010', role: 'group' }), txt = el('div', { class: 'muted escala-txt' }, val == null ? 'Toca un número' : etiquetas[val]);
+  const dib = () => caja.replaceChildren(...Array.from({ length: 11 }, (_, i) => el('button', { type: 'button', class: (String(val) === String(i) ? 'on ' : '') + 'n' + i, 'aria-pressed': String(val) === String(i) ? 'true' : 'false',
+    onclick: () => { val = String(val) === String(i) ? null : String(i); txt.textContent = val == null ? 'Toca un número' : etiquetas[val]; dib(); alCambiar(val); } }, i)));
+  dib();
+  return el('div', null, caja, txt);
+}
+const TXT_EVA = ['0 · sin dolor', '1 · leve, casi no se nota', '2 · leve, casi no se nota', '3 · molesta pero se tolera', '4 · molesta pero se tolera', '5 · moderado, cambia cómo te mueves', '6 · moderado, cambia cómo te mueves', '7 · intenso', '8 · intenso', '9 · intenso', '10 · el peor dolor'];
+const TXT_RPE = ['0 · reposo', '1 · muy suave', '2 · suave', '3 · suave', '4 · algo duro', '5 · duro', '6 · duro', '7 · muy duro', '8 · muy duro', '9 · casi al máximo', '10 · el máximo esfuerzo posible'];
+const zonaTxt = z => z ? 'de ' + z.charAt(0).toLowerCase() + z.slice(1) : '';
+
+function tarjetaPendiente24(pend, recargar) {
+  if (!pend) return null;
+  const caja = el('div', { class: 'card pend24' },
+    el('div', { class: 'de' }, 'EVA a las 24 h'),
+    el('h3', null, '¿Cómo amaneció ' + (pend.zona ? 'tu ' + pend.zona.toLowerCase() : 'tu dolor') + '?'),
+    el('p', null, 'Después de tu sesión del ' + fechaLarga(pend.fecha) + (pend.bloque ? ' (' + pend.bloque + ')' : '') + '. Marca el dolor al levantarte' + (pend.evaAntes !== '' ? ' · antes de entrenar marcaste ' + pend.evaAntes : '') + '.'));
+  caja.append(escala010(TXT_EVA, async v => {
+    if (v == null) return;
+    try { await api('eva24', { id: pend.id, eva: v }); aviso(pend.evaAntes !== '' && +v > +pend.evaAntes || +v > 3 ? 'Guardado. Le avisamos a tu entrenador.' : 'Guardado ✔'); recargar(); } catch (e) { error(e); }
+  }));
+  return caja;
+}
+
+function tarjetaControl(c, recargar) {
+  const lunes = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('sv-SE'); })();
+  return el('div', { class: 'card fila control' },
+    el('div', { class: 'grow' }, el('b', null, 'Control semanal'), el('div', { class: 'muted' }, 'Semana del ' + fechaCorta(lunes) + (c ? ' · ' + [c.peso && c.peso + ' kg', c.partidos !== '' && c.partidos + ' partido(s)'].filter(Boolean).join(' · ') : ' · pendiente'))),
+    el('button', { class: 'btn mini ' + (c ? 'sec' : ''), onclick: () => formControl(c, recargar) }, c ? 'Editar' : 'Completar'));
+}
+
+function formControl(c, recargar) {
+  c = c || {};
+  const campo = (lbl, v, ph, modo = 'decimal') => { const i = el('input', { inputmode: modo, value: v || '', placeholder: ph }); return [i, el('div', null, el('label', null, lbl), i)]; };
+  const [peso, fPeso] = campo('Peso corporal (kg)', c.peso, 'Ej: 57,5');
+  const [cancha, fCancha] = campo('Entrenos de cancha', c.cancha, '0', 'numeric');
+  const [partidos, fPart] = campo('Partidos', c.partidos, '0', 'numeric');
+  const [minutos, fMin] = campo('Minutos jugados', c.minutos, '0', 'numeric');
+  const notas = el('textarea', { placeholder: 'Ej: dominada con banda media, 3×6. Molestias, viajes, etc.', value: c.notas || '' });
+  const btn = el('button', { class: 'btn', style: 'margin-top:18px' }, 'Guardar control');
+  const h = hojaInferior(el('h3', null, 'Control semanal'), el('p', { class: 'muted' }, 'Una vez por semana. Puedes editarlo hasta el domingo.'),
+    el('div', { class: 'fila2' }, fPeso, fCancha), el('div', { class: 'fila2' }, fPart, fMin), el('label', null, 'Notas'), notas, btn);
+  btn.onclick = async () => { btn.disabled = true; try { await api('controlSemanal', { peso: peso.value, cancha: cancha.value, partidos: partidos.value, minutos: minutos.value, notas: notas.value }); h.cerrar(); aviso('Control guardado ✔'); recargar(); } catch (e) { error(e); btn.disabled = false; } };
+}
+
+function tarjetaCierre(P, b, recargar) {
+  const hoySes = (P.sesiones || []).find(s => s.fecha === hoyStr() && s.bloque === b.nombre);
+  return el('div', { class: 'card cierre' },
+    el('h3', null, hoySes ? 'Sesión registrada ✔' : 'Al terminar: cierra la sesión'),
+    el('p', null, hoySes ? 'RPE ' + hoySes.rpe + ' · ' + hoySes.duracion + ' min · sRPE ' + hoySes.srpe + (hoySes.evaDurante !== '' ? ' · EVA durante ' + hoySes.evaDurante : '') + '. Mañana te pediremos la EVA a las 24 h.'
+      : 'RPE de la sesión, duración y EVA ' + (P.zona ? zonaTxt(P.zona) : '') + ' antes y durante. Respóndelo unos 30 minutos después de terminar.'),
+    hoySes ? null : el('button', { class: 'btn osc', onclick: () => formSesion(P, b, recargar) }, 'Registrar sesión'));
+}
+
+function formSesion(P, b, recargar) {
+  let rpe = null, antes = null, durante = null;
+  const dur = el('input', { inputmode: 'numeric', value: '60', placeholder: 'min' });
+  const srpe = el('b', null, '–');
+  const calc = () => { srpe.textContent = rpe != null && +dur.value ? (+rpe * +dur.value) + ' UA' : '–'; };
+  dur.addEventListener('input', calc);
+  const notas = el('textarea', { placeholder: 'Molestias, cambios, cómo te sentiste (opcional)', maxlength: '400' });
+  const btn = el('button', { class: 'btn', style: 'margin-top:20px' }, 'Guardar sesión');
+  const zona = P.zona ? ' ' + zonaTxt(P.zona) : '';
+  const h = hojaInferior(el('h3', null, 'Registro de sesión'), el('p', { class: 'muted' }, b.nombre + (P.semana ? ' · ' + P.semana : '') + ' · ' + cap(fechaLarga(hoyStr()))),
+    el('label', null, 'RPE de la sesión · qué tan dura fue la sesión completa'), escala010(TXT_RPE, v => { rpe = v; calc(); }),
+    el('div', { class: 'fila2' }, el('div', null, el('label', null, 'Duración (min)'), dur), el('div', null, el('label', null, 'sRPE (RPE × min)'), el('div', { class: 'srpe' }, srpe))),
+    el('label', null, 'EVA' + zona + ' · antes (al llegar)'), escala010(TXT_EVA, v => { antes = v; }),
+    el('label', null, 'EVA' + zona + ' · durante (el peor momento)'), escala010(TXT_EVA, v => { durante = v; }),
+    el('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Si la EVA pasa de 3 durante la sesión, o mañana está peor que antes de entrenar, se le avisa a tu entrenador.'),
+    el('label', null, 'Notas'), notas, btn);
+  btn.onclick = async () => {
+    if (rpe == null) return aviso('Marca el RPE de la sesión.', true);
+    btn.disabled = true;
+    try {
+      await api('registrarSesion', { bloque: b.nombre, semana: P.semana || '', rpe, duracion: dur.value, evaAntes: antes ?? '', evaDurante: durante ?? '', zona: P.zona || '', notas: notas.value });
+      h.cerrar(); aviso(durante != null && +durante > 3 ? 'Guardado. Le avisamos a tu entrenador.' : 'Sesión guardada ✔'); recargar();
+    } catch (e) { error(e); btn.disabled = false; }
+  };
+}
+
+/** Dibuja la pauta. editable = el usuario puede registrar. */
+function vistaPauta(P, sel, alCambiar, editable) {
+  const hayInfo = (P.info && P.info.length) || P.progresion;
+  const botones = P.bloques.map((x, i) => el('button', { class: i === sel ? 'on' : '', onclick: () => alCambiar(i) }, x.nombre));
+  if (hayInfo) botones.push(el('button', { class: sel === P.bloques.length ? 'on' : '', onclick: () => alCambiar(P.bloques.length) }, 'Bloque y reglas'));
+  const seg = botones.length > 1 ? el('div', { class: 'seg' }, botones) : null;
+  if (sel >= P.bloques.length) return [seg, vistaInfo(P)];
+  const b = P.bloques[sel];
+  const sem = P.progresion && P.progresion.actual > -1 ? P.progresion.filas[P.progresion.actual] : null;
+  return [
+    seg,
+    sem ? el('div', { class: 'card semana' }, el('div', { class: 'de' }, 'Semana actual'), el('b', null, sem.semana),
+      sem.valores[sem.valores.length - 1] && /objetivo/i.test(P.progresion.columnas[P.progresion.columnas.length - 1]) ? el('span', null, ' · ' + sem.valores[sem.valores.length - 1]) : null) : null,
+    b.grupos.map((g, gi) => el('details', { class: 'grupo', open: gi === 0 || null },
+      el('summary', null, el('span', null, g.nombre), el('span', { class: 'tag gris' }, g.ejercicios.filter(e => !e.calentamiento).length + ' ej.')),
+      g.ejercicios.map(e => {
+        const hist = e.historial || [];
+        const ult = hist[hist.length - 1];
+        const datos = [['Series', e.series], ['Reps', e.reps], ['Intensidad', e.intensidad], ['Carga', e.carga], ['RIR', e.rir], ['Descanso', e.descanso]]
+          .concat((e.extras || []).map(x => [x.titulo, x.valor])).filter(x => x[1]);
+        let ultTxt = 'Sin registros aún';
+        if (ult) {
+          const partes = [ult.series && ult.series.length > 1 && ult.series.length + ' series', ult.carga && ult.carga + ' kg', ult.rir !== '' && ult.rir != null && 'RIR ' + ult.rir, !P.sin1RM && ult.e1rm && '1RM ≈ ' + Math.round(ult.e1rm) + ' kg', ult.eva !== '' && ult.eva != null && 'EVA ' + ult.eva].filter(Boolean).join(' · ');
+          ultTxt = ult.fecha === hoyStr() ? [el('span', { class: 'hecho' }, '✔ Hoy'), ' · ' + partes] : 'Último ' + fechaCorta(ult.fecha) + ' · ' + partes;
+        }
+        return el('div', { class: 'ej' + (e.calentamiento ? ' calent' : '') },
+          el('div', { class: 'ej-t' }, e.ejercicio),
+          e.semana ? el('div', { class: 'esta-semana' }, el('span', null, 'Esta semana'), el('b', null, e.semana.valor)) : null,
+          el('div', { class: 'datos' }, datos.map(([k, v]) => el('span', { class: 'dato' }, k + ' ', el('b', null, v)))),
+          e.notas ? el('div', { class: 'nota' }, e.notas) : null,
+          e.calentamiento ? null : el('div', { class: 'ej-pie' }, el('div', { class: 'ultimo' }, ultTxt),
+            hist.length ? el('button', { class: 'btn mini sec', onclick: () => verProgreso(e.ejercicio, hist, P.sin1RM) }, 'Progreso') : null,
+            editable ? el('button', { class: 'btn mini', onclick: () => registrar(b, g, e, P.zona, P.sin1RM) }, 'Registrar') : null));
+      })))
+  ];
+}
+
+/** Pestañas de información de la pauta (resumen, reglas, 1RM) y la progresión semanal. */
+function vistaInfo(P) {
+  const tarjetas = (P.info || []).map(inf => {
+    const nodos = [];
+    let tabla = null;
+    inf.filas.forEach((f, i) => {
+      const sig = inf.filas[i + 1];
+      if (f.length >= 3 || (tabla && f.length >= 2)) {
+        if (!tabla) { tabla = el('tbody'); nodos.push(el('div', { class: 'scroll' }, el('table', { class: 'tabla' }, el('thead', null, el('tr', null, f.map(c => el('th', null, c)))), tabla))); return; }
+        tabla.append(el('tr', null, f.map(c => el('td', null, c)))); return;
+      }
+      tabla = null;
+      if (f.length === 2) nodos.push(el('div', { class: 'kv' }, el('span', null, f[0]), el('b', null, f[1])));
+      else if (/^[•·\-–]/.test(f[0])) nodos.push(el('p', { class: 'regla' }, f[0].replace(/^[•·\-–]\s*/, '')));
+      else nodos.push(el('h4', null, f[0]));
+      if (sig && sig.length >= 3) tabla = null;
+    });
+    return el('div', { class: 'card info' }, el('h3', null, inf.titulo), nodos);
+  });
+  const pr = P.progresion;
+  const prog = pr ? el('div', { class: 'card info' }, el('h3', null, pr.titulo || 'Progresión semanal'),
+    el('div', { class: 'scroll' }, el('table', { class: 'tabla prog' },
+      el('thead', null, el('tr', null, pr.columnas.map(c => el('th', null, c)))),
+      el('tbody', null, pr.filas.map((f, i) => el('tr', { class: i === pr.actual ? 'actual' : '' }, f.valores.map((v, j) => el('td', null, j === 0 && i === pr.actual ? [v, el('span', { class: 'tag', style: 'margin-left:6px' }, 'Ahora')] : v))))))),
+    el('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Desliza la tabla hacia el lado para ver todas las columnas.')) : null;
+  return [prog, tarjetas];
+}
+
+/** 1RM estimado igual que el motor: promedio Epley + Brzycki con reps + RIR. */
+function unoRM(carga, reps, rir) {
+  const w = parseFloat(String(carga).replace(',', '.')), r0 = parseInt(reps, 10), r = r0 + (rir === '' || rir == null ? 0 : parseFloat(rir));
+  if (!(w > 0) || !(r0 >= 1) || r > 12 || !/^\s*\d+([.,]\d+)?\s*$/.test(String(carga)) || !/^\s*\d+\s*$/.test(String(reps))) return null;
+  return Math.round(((w * (1 + r / 30)) + (w * 36 / (37 - r))) / 2 * 10) / 10;
+}
+
+/** Lee "3×4 @ 80% · 62,5 kg" → { series: 3, reps: '4', carga: '62.5' } */
+function prescripcion(e) {
+  const m = e.semana && String(e.semana.valor).match(/(\d+)\s*[×x]\s*(\d+)[^·]*(?:·\s*([\d.,]+)\s*kg)?/i);
+  if (m) return { series: +m[1], reps: m[2], carga: (m[3] || '').replace(',', '.') };
+  const s = parseInt(e.series, 10);
+  return { series: s > 0 && s <= 10 ? s : 3, reps: /^\d+$/.test(String(e.reps || '').trim()) ? String(e.reps).trim() : '', carga: /^\d+([.,]\d+)?$/.test(String(e.carga || '').trim()) ? String(e.carga).replace(',', '.') : '' };
+}
+
+function registrar(b, g, e, zona, sin1RM) {
+  const pre = prescripcion(e);
+  const filas = [];
+  const cuerpo = el('tbody');
+  const rmTxt = el('span', { class: 'muted' });
+  const actualizarRM = () => {
+    const v = filas.map(f => unoRM(f.carga.value, f.reps.value, f.rir.value)).filter(x => x);
+    rmTxt.textContent = !sin1RM && v.length ? '1RM estimado ≈ ' + Math.max(...v) + ' kg' : '';
+  };
+  const agregar = (carga, reps) => {
+    const f = {
+      carga: el('input', { inputmode: 'decimal', value: carga, placeholder: 'kg', 'aria-label': 'Carga' }),
+      reps: el('input', { inputmode: 'numeric', value: reps, placeholder: 'reps', 'aria-label': 'Repeticiones' }),
+      rir: el('select', { 'aria-label': 'RIR' }, ['', '0', '1', '2', '3', '4', '5+'].map(v => el('option', { value: v }, v === '' ? 'RIR' : v)))
+    };
+    ['input', 'change'].forEach(ev => [f.carga, f.reps, f.rir].forEach(x => x.addEventListener(ev, actualizarRM)));
+    filas.push(f);
+    cuerpo.append(el('tr', null, el('td', { class: 'n-serie' }, filas.length), el('td', null, f.carga), el('td', null, f.reps), el('td', null, f.rir)));
+  };
+  for (let i = 0; i < pre.series; i++) agregar(pre.carga, pre.reps);
+  let eva = null;
+  const com = el('textarea', { placeholder: 'Opcional: técnica, molestias, ajuste para la próxima.', maxlength: '300' });
+  const btn = el('button', { class: 'btn', style: 'margin-top:18px' }, 'Guardar registro');
+  const evaDet = el('details', { class: 'eva-opc' }, el('summary', null, 'EVA ' + (zona ? zonaTxt(zona) + ' ' : '') + 'en este ejercicio (opcional)'), escala010(TXT_EVA, v => { eva = v; }));
+  const h = hojaInferior(el('h3', null, e.ejercicio),
+    el('p', { class: 'muted' }, [b.nombre, e.semana ? 'Esta semana: ' + e.semana.valor : [e.series && e.reps ? e.series + ' × ' + e.reps : '', e.intensidad].filter(Boolean).join(' · ')].filter(Boolean).join(' · ')),
+    el('table', { class: 'series' }, el('thead', null, el('tr', null, el('th', null, '#'), el('th', null, 'Carga (kg)'), el('th', null, 'Reps'), el('th', null, 'RIR'))), cuerpo),
+    el('div', { class: 'fila', style: 'margin-top:8px' }, el('button', { class: 'btn mini sec', type: 'button', onclick: () => { const u = filas[filas.length - 1]; agregar(u ? u.carga.value : '', u ? u.reps.value : ''); actualizarRM(); } }, '+ Serie'), el('span', { class: 'grow' }), rmTxt),
+    evaDet, el('label', null, 'Comentario'), com, btn);
+  actualizarRM();
+  btn.onclick = async () => {
+    const series = filas.map(f => ({ carga: f.carga.value.trim(), reps: f.reps.value.trim(), rir: f.rir.value }));
+    if (!series.some(s => s.carga || s.reps || s.rir) && eva == null) return aviso('Completa al menos una serie.', true);
+    btn.disabled = true;
+    try {
+      await api('registrar', { hoja: b.nombre, grupo: g.nombre, ejercicio: e.ejercicio, series, eva: eva ?? '', zona: zona || '', sin1RM: !!sin1RM, comentario: com.value });
+      h.cerrar(); aviso(eva != null && +eva > 3 ? 'Guardado. Le avisamos a tu entrenador.' : 'Registro guardado ✔'); VISTAS.pauta(true);
+    } catch (err) { error(err); btn.disabled = false; }
+  };
+}
+
+/* ---------------- gráfico de progreso ---------------- */
+function grafico(puntos, { color, min, max, invertido }) {
+  // puntos: [{x: etiqueta, y: número}]. Devuelve un SVG hecho con números calculados aquí.
+  const W = Math.max(260, Math.min(560, window.innerWidth - 40)), H = 120, pl = 30, pr = 12, pt = 12, pb = 22;
+  const ys = puntos.map(p => p.y);
+  let lo = min ?? Math.min(...ys), hi = max ?? Math.max(...ys);
+  if (hi === lo) { lo -= 1; hi += 1; }
+  const X = i => puntos.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (puntos.length - 1);
+  const Y = v => pt + (invertido ? (v - lo) : (hi - v)) * (H - pt - pb) / (hi - lo);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const add = (tag, at, txt) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (txt != null) n.textContent = txt; svg.append(n); return n; };
+  [lo, (lo + hi) / 2, hi].forEach(v => {
+    add('line', { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: '#E4E6EB', 'stroke-width': 1 });
+    add('text', { x: pl - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#6B6F78' }, Math.round(v * 10) / 10);
+  });
+  const d = puntos.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
+  add('path', { d, fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  puntos.forEach((p, i) => add('circle', { cx: X(i), cy: Y(p.y), r: 3.5, fill: '#fff', stroke: color, 'stroke-width': 2 }));
+  const paso = Math.max(1, Math.ceil(puntos.length / 5));
+  puntos.forEach((p, i) => { if (i % paso === 0 || i === puntos.length - 1) add('text', { x: X(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 10, fill: '#6B6F78' }, p.x); });
+  return svg;
+}
+
+function verProgreso(nombre, hist, sin1RM) {
+  const serie = campo => hist.map(r => ({ x: fechaCorta(r.fecha), y: parseFloat(String(r[campo] ?? '').replace(',', '.').replace('+', '')) })).filter(p => !isNaN(p.y));
+  const bloque = (titulo, campo, opts, unidad = '') => {
+    const s = serie(campo);
+    if (!s.length) return null;
+    const ultimo = s[s.length - 1].y, dif = Math.round((ultimo - s[0].y) * 10) / 10;
+    return el('div', { class: 'graf' },
+      el('div', { class: 'cab' }, el('span', null, titulo), el('span', null, el('b', null, ultimo + unidad), s.length > 1 && dif ? el('span', { class: 'muted' }, ' (' + (dif > 0 ? '+' : '') + dif + ')') : null)),
+      grafico(s, opts));
+  };
+  const filas = hist.slice().reverse().slice(0, 12).map(r => el('tr', null, el('td', null, fechaCorta(r.fecha)),
+    el('td', { class: 'n' }, (r.series || []).length || '–'), el('td', { class: 'n' }, r.carga ? r.carga + ' kg' : '–'), sin1RM ? null : el('td', { class: 'n' }, r.e1rm ? Math.round(r.e1rm) : '–'),
+    el('td', { class: 'n' }, r.rir !== '' ? r.rir : '–'), el('td', { class: 'n' }, r.eva !== '' ? el('span', { class: 'tag ' + evaClase(r.eva) }, r.eva) : '–')));
+  hojaInferior(el('h3', null, nombre), el('p', { class: 'muted' }, hist.length + (hist.length === 1 ? ' registro' : ' registros') + ' · carga y RIR de la serie más exigente'),
+    sin1RM ? null : bloque('1RM estimado (kg)', 'e1rm', { color: '#2447C8' }, ' kg'),
+    bloque('Carga máxima (kg)', 'carga', { color: '#3B63F0' }, ' kg'),
+    bloque('RIR', 'rir', { color: '#16181D', min: 0, max: 5 }),
+    bloque('EVA · dolor', 'eva', { color: '#D64545', min: 0, max: 10 }),
+    hist.length < 2 ? el('p', { class: 'muted' }, 'Con más registros vas a ver la curva de progreso.') : null,
+    el('div', { class: 'scroll' }, el('table', { class: 'tabla' }, el('thead', null, el('tr', null, ['Fecha', 'Series', 'Carga', '1RM', 'RIR', 'EVA'].filter(x => !(sin1RM && x === '1RM')).map((x, i) => el('th', { style: i ? 'text-align:right' : '' }, x)))), el('tbody', null, filas))));
+}
+
+VISTAS.cuenta = () => {
+  pintar(el('h1', null, 'Mi cuenta'), el('div', { class: 'raya' }),
+    el('div', { class: 'card' }, el('h3', null, estado.nombre), el('p', null, esProfe() ? 'Entrenador · administrador' : estado.rol === 'paciente' ? 'Paciente' : 'Atleta'),
+      el('button', { class: 'btn sec', onclick: () => irA('codigo', { modo: 'olvido' }) }, 'Cambiar contraseña'),
+      el('button', { class: 'btn peligro', style: 'margin-top:10px', onclick: async () => { const eraEntr = esProfe(); try { await api('logout'); } catch (e) {} cerrarSesionLocal(); eraEntr ? irA('ingresar', { portal: 'entrenador' }) : irA('inicio'); } }, 'Cerrar sesión')),
+    tarjetaInstalar());
+};
+
+/* ================================================================
+ *  VISTAS DEL PROFE
+ * ================================================================ */
+let agendaSel = null, usuariosCache = null;
+async function usuarios(forzar) {
+  if (!usuariosCache || forzar) usuariosCache = await api('adminUsuarios');
+  return usuariosCache;
+}
+
+VISTAS.agenda = async () => {
+  if (!esProfe()) return irA('inicio');
+  cargando();
+  let A;
+  try { A = await api('adminAgenda'); } catch (e) { error(e); return; }
+  if (estado.vista !== 'agenda') return;
+  const hoy = hoyStr();
+  if (!agendaSel || !A.dias.some(d => d.fecha === agendaSel)) agendaSel = hoy;
+  const filaDias = el('div', { class: 'dias' }), cuerpo = el('div');
+  const recargar = () => VISTAS.agenda();
+  function dibujar() {
+    filaDias.replaceChildren(...A.dias.map(d => {
+      const f = fdate(d.fecha), n = d.turnos.reduce((s, t) => s + t.personas.length, 0);
+      return el('button', { class: 'dia' + (d.fecha === agendaSel ? ' sel' : '') + (d.turnos.length ? '' : ' vacio') + (d.fecha === hoy ? ' hoy' : ''), onclick: () => { agendaSel = d.fecha; dibujar(); } },
+        el('small', null, DIAS_C[f.getDay()]), el('b', null, f.getDate()), el('small', { style: 'font-size:10.5px' }, n ? n + ' pers.' : '–'));
+    }));
+    const dia = A.dias.find(d => d.fecha === agendaSel);
+    const total = dia.turnos.reduce((s, t) => s + t.personas.length, 0);
+    cuerpo.replaceChildren(...limpiar([
+      el('div', { class: 'fila', style: 'margin:4px 0 12px' }, el('div', { class: 'grow' }, el('b', null, cap(fechaLarga(dia.fecha))), el('div', { class: 'muted' }, total + (total === 1 ? ' persona' : ' personas') + ' agendadas')),
+        el('button', { class: 'btn mini ' + (dia.diaBloqueado ? '' : 'sec'), onclick: () => bloquear(dia.fecha, '', !dia.diaBloqueado, recargar) }, dia.diaBloqueado ? 'Desbloquear día' : 'Bloquear día')),
+      dia.turnos.length ? dia.turnos.map(t => tarjetaSlot(dia, t, A.cupos, recargar)) : el('div', { class: 'vacio-msg' }, 'No hay turnos este día.')]));
+    const s = filaDias.querySelector('.sel'); if (s) s.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+  pintar(el('h1', null, 'Agenda'), el('div', { class: 'raya' }), bannerDemo(), filaDias, cuerpo);
+  dibujar();
+};
+
+function tarjetaSlot(dia, t, cupos, recargar) {
+  const marcable = t.pasado || dia.fecha === hoyStr();
+  const ocupacion = el('span', { class: 'tag ' + (t.personas.length >= cupos ? 'warn' : 'ok') }, t.personas.length + '/' + cupos);
+  return el('div', { class: 'slot' + (t.bloqueado ? ' bloq' : '') },
+    el('div', { class: 'slot-cab' }, el('span', { class: 'h' }, t.hora), t.bloqueado ? el('span', { class: 'tag bad' }, 'Bloqueado') : ocupacion, el('span', { class: 'sp' }),
+      el('button', { class: 'mas', 'aria-label': 'Opciones del turno', onclick: () => opcionesSlot(dia, t, recargar) }, '⋯')),
+    t.bloqueado && t.motivo ? el('div', { class: 'muted' }, t.motivo) : null,
+    t.personas.map(p => {
+      const btnSi = el('button', { class: 'si' + (p.asistencia === 'Asistió' ? ' on' : ''), 'aria-label': 'Asistió', title: 'Asistió' }, '✓');
+      const btnNo = el('button', { class: 'no' + (p.asistencia === 'Faltó' ? ' on' : ''), 'aria-label': 'Faltó', title: 'Faltó' }, '✕');
+      const marcar = async (estadoNuevo) => {
+        const actual = p.asistencia === 'Asistió' ? 'asistio' : p.asistencia === 'Faltó' ? 'falto' : '';
+        const valor = actual === estadoNuevo ? '' : estadoNuevo;
+        try {
+          await api('adminAsistencia', { fecha: dia.fecha, hora: t.hora, key: p.key, nombre: p.nombre, estado: valor });
+          p.asistencia = valor === 'asistio' ? 'Asistió' : valor === 'falto' ? 'Faltó' : '';
+          btnSi.classList.toggle('on', p.asistencia === 'Asistió'); btnNo.classList.toggle('on', p.asistencia === 'Faltó');
+          usuariosCache = null;
+        } catch (e) { error(e); }
+      };
+      btnSi.onclick = () => marcar('asistio'); btnNo.onclick = () => marcar('falto');
+      return el('div', { class: 'persona' },
+        el('button', { class: 'nom', onclick: () => p.email ? irA('ficha', p.email) : null }, p.nombre, el('small', null, p.tipo)),
+        marcable ? el('div', { class: 'asis' }, btnSi, btnNo) : null,
+        el('button', { class: 'mas', 'aria-label': 'Opciones de ' + p.nombre, onclick: () => opcionesPersona(dia, t, p, recargar) }, '⋯'));
+    }),
+    !t.personas.length && !t.bloqueado ? el('div', { class: 'muted', style: 'padding-top:4px' }, 'Sin reservas') : null,
+    !t.bloqueado && t.personas.length < cupos ? el('div', { class: 'slot-pie' }, el('button', { class: 'btn mini sec', onclick: () => agregarPersona(dia, t, recargar) }, '+ Agregar persona')) : null);
+}
+
+function opcionesPersona(dia, t, p, recargar) {
+  const h = hojaInferior(el('h3', null, p.nombre), el('p', { class: 'muted' }, cap(fechaLarga(dia.fecha)) + ' · ' + t.hora + ' · ' + p.tipo), el('div', { class: 'opc-lista' },
+    p.email ? el('button', { onclick: () => { h.cerrar(); irA('ficha', p.email); } }, 'Ver ficha') : null,
+    p.reservaId ? el('button', { style: 'color:var(--bad)', onclick: () => { h.cerrar(); confirmar('Cancelar reserva', p.nombre + ' · ' + cap(fechaLarga(dia.fecha)) + ' ' + t.hora + '. Le avisaremos por correo y, si hay lista de espera, se avisa del cupo libre.', 'Cancelar reserva',
+      async () => { await api('adminCancelar', { id: p.reservaId }); aviso('Reserva cancelada'); recargar(); }); } }, 'Cancelar reserva')
+      : el('p', { class: 'muted' }, 'Horario fijo: se edita en la pestaña Fijos de la planilla. Para un día puntual, márcale falta.'),
+    el('button', { onclick: () => h.cerrar() }, 'Cerrar')));
+}
+
+function opcionesSlot(dia, t, recargar) {
+  const h = hojaInferior(el('h3', null, t.hora + ' · ' + fechaCorta(dia.fecha)), el('div', { class: 'opc-lista' },
+    !t.bloqueado && t.personas.length < estado.config.cupos ? el('button', { onclick: () => { h.cerrar(); agregarPersona(dia, t, recargar); } }, '+ Agregar persona a este turno') : null,
+    dia.diaBloqueado ? el('button', { onclick: () => { h.cerrar(); bloquear(dia.fecha, '', false, recargar); } }, 'Desbloquear el día completo')
+      : el('button', { onclick: () => { h.cerrar(); bloquear(dia.fecha, t.hora, !t.bloqueado, recargar); } }, t.bloqueado ? 'Desbloquear este turno' : 'Bloquear este turno'),
+    el('button', { onclick: () => h.cerrar() }, 'Cerrar')));
+}
+
+function bloquear(fecha, hora, bloquearlo, recargar) {
+  if (!bloquearlo) return api('adminBloquear', { fecha, hora, bloquear: false }).then(() => { aviso('Desbloqueado'); recargar(); }).catch(error);
+  const motivo = el('input', { placeholder: 'Ej: feriado, vacaciones, curso' });
+  const btn = el('button', { class: 'btn osc', style: 'margin-top:18px' }, hora ? 'Bloquear turno' : 'Bloquear día');
+  const h = hojaInferior(el('h3', null, hora ? 'Bloquear ' + hora : 'Bloquear día'), el('p', { class: 'muted' }, cap(fechaLarga(fecha)) + '. Nadie podrá reservar. Las reservas que ya existen se mantienen: cancélalas si corresponde.'),
+    el('label', null, 'Motivo (opcional)'), motivo, btn);
+  btn.onclick = async () => { btn.disabled = true; try { await api('adminBloquear', { fecha, hora, bloquear: true, motivo: motivo.value }); h.cerrar(); aviso('Bloqueado'); recargar(); } catch (e) { error(e); btn.disabled = false; } };
+}
+
+async function agregarPersona(dia, t, recargar) {
+  let lista;
+  try { lista = (await usuarios()).filter(u => u.activo && u.rol !== 'admin'); } catch (e) { return error(e); }
+  const ya = new Set(t.personas.map(p => p.email));
+  const buscar = el('input', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar' });
+  const res = el('div', { class: 'opc-lista' });
+  const h = hojaInferior(el('h3', null, 'Agregar a las ' + t.hora), el('p', { class: 'muted' }, cap(fechaLarga(dia.fecha)) + '. Le llegará la confirmación por correo.'), buscar, res);
+  const dib = () => {
+    const q = buscar.value.toLowerCase();
+    const f = lista.filter(u => !ya.has(u.email) && (u.nombre + ' ' + u.apellido).toLowerCase().includes(q));
+    res.replaceChildren(...(f.length ? f.map(u => el('button', { onclick: async ev => {
+      ev.currentTarget.disabled = true;
+      try { await api('adminReservar', { email: u.email, fecha: dia.fecha, hora: t.hora }); h.cerrar(); aviso(u.nombre + ' agregado ✔'); recargar(); } catch (e) { error(e); ev.currentTarget.disabled = false; }
+    } }, u.nombre + ' ' + u.apellido, el('span', { class: 'muted' }, ' · ' + cap(u.rol)))) : [el('p', { class: 'muted' }, 'Sin resultados. Crea a la persona en Usuarios.')]));
+  };
+  buscar.addEventListener('input', dib); dib();
+}
+
+VISTAS.usuarios = async () => {
+  if (!esProfe()) return irA('inicio');
+  cargando();
+  let lista;
+  try { lista = await usuarios(true); } catch (e) { error(e); return; }
+  if (estado.vista !== 'usuarios') return;
+  let filtro = 'todos';
+  const buscar = el('input', { type: 'search', placeholder: 'Buscar usuario', 'aria-label': 'Buscar usuario' });
+  const seg = el('div', { class: 'seg' }), cont = el('div', { class: 'card', style: 'padding:4px 16px' });
+  const dib = () => {
+    seg.replaceChildren(...[['todos', 'Todos'], ['atleta', 'Atletas'], ['paciente', 'Pacientes'], ['inactivos', 'Inactivos']].map(([k, t]) => el('button', { class: filtro === k ? 'on' : '', onclick: () => { filtro = k; dib(); } }, t)));
+    const q = buscar.value.toLowerCase();
+    const f = lista.filter(u => u.rol !== 'admin' && (filtro === 'inactivos' ? !u.activo : u.activo && (filtro === 'todos' || u.rol === filtro)) && (u.nombre + ' ' + u.apellido + ' ' + u.email).toLowerCase().includes(q));
+    cont.replaceChildren(...(f.length ? f.map(u => el('button', { class: 'usuario', onclick: () => irA('ficha', u.email) },
+      el('span', { class: 'avatar' + (u.rol === 'paciente' ? ' pac' : '') }, iniciales(u.nombre + ' ' + u.apellido)),
+      el('span', { class: 'grow' }, el('b', null, u.nombre + ' ' + u.apellido),
+        el('small', null, (u.rol === 'admin' ? 'Entrenador' : cap(u.rol)) + ' · este mes ' + u.mes.asistio + ' ✓ ' + u.mes.falto + ' ✕' + (u.cuenta ? '' : ' · sin cuenta aún'))),
+      u.ultimoRegistro && u.ultimoRegistro.eva !== '' ? el('span', { class: 'tag ' + evaClase(u.ultimoRegistro.eva) }, 'EVA ' + u.ultimoRegistro.eva) : null)) : [el('p', { class: 'vacio-msg' }, 'No hay usuarios aquí.')]));
+  };
+  buscar.addEventListener('input', dib);
+  pintar(el('div', { class: 'fila' }, el('h1', { class: 'grow' }, 'Usuarios'), el('button', { class: 'btn mini', onclick: () => formUsuario(null) }, '+ Nuevo')),
+    el('div', { class: 'raya' }), bannerDemo(), buscar, el('div', { style: 'height:12px' }), seg, cont);
+  dib();
+};
+
+function formUsuario(u) {
+  const nuevo = !u;
+  u = u || { rol: 'atleta', activo: true };
+  const email = el('input', { type: 'email', inputmode: 'email', value: u.email || '', placeholder: 'correo@ejemplo.cl' });
+  const nombre = el('input', { value: u.nombre || '', placeholder: 'Nombre' });
+  const apellido = el('input', { value: u.apellido || '', placeholder: 'Apellido' });
+  const rol = el('select', null, [['atleta', 'Atleta (entrenamiento)'], ['paciente', 'Paciente (rehabilitación)'], ['admin', 'Entrenador (administrador)']].map(([v, t]) => el('option', { value: v, selected: u.rol === v || null }, t)));
+  const pauta = el('input', { value: u.pauta || '', placeholder: 'Link de la pauta en Google Sheets' });
+  const zona = el('input', { value: u.zona || '', placeholder: 'Ej: tendón de Aquiles, rodilla derecha, zona lumbar' });
+  const activo = el('input', { type: 'checkbox', checked: u.activo !== false || null });
+  const invitar = el('input', { type: 'checkbox', checked: true });
+  const btn = el('button', { class: 'btn', style: 'margin-top:20px' }, nuevo ? 'Crear usuario' : 'Guardar cambios');
+  const h = hojaInferior(el('h3', null, nuevo ? 'Nuevo usuario' : 'Editar usuario'),
+    el('label', null, 'Correo'), email, el('div', { class: 'fila2' }, el('div', null, el('label', null, 'Nombre'), nombre), el('div', null, el('label', null, 'Apellido'), apellido)),
+    el('label', null, 'Tipo'), rol, el('label', null, 'Pauta (link de Google Sheets)'), pauta,
+    el('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Sube el Excel a Drive, ábrelo y usa "Archivo → Guardar como Hojas de cálculo de Google". Pega aquí el link de esa copia.'),
+    el('label', null, 'Zona que se controla con EVA'), zona,
+    el('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Si la pauta tiene una fila "Zona EVA", se usa la de la pauta.'),
+    nuevo ? el('label', { class: 'check' }, invitar, 'Enviarle un correo de bienvenida') : el('label', { class: 'check' }, activo, 'Activo (puede entrar y reservar)'), btn);
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      await api('adminGuardarUsuario', { original: nuevo ? '' : u.email, email: email.value, nombre: nombre.value, apellido: apellido.value, rol: rol.value, pauta: pauta.value, zona: zona.value, activo: nuevo ? true : activo.checked, invitar: nuevo && invitar.checked });
+      h.cerrar(); aviso(nuevo ? 'Usuario creado ✔' : 'Cambios guardados ✔'); usuariosCache = null;
+      if (nuevo) VISTAS.usuarios(); else irA('ficha', email.value.trim().toLowerCase());
+    } catch (e) { error(e); btn.disabled = false; }
+  };
+}
+
+let fichaBloque = 0;
+VISTAS.ficha = async email => {
+  if (!esProfe()) return irA('inicio');
+  cargando();
+  let F;
+  try { F = await api('adminFicha', { email }); } catch (e) { error(e); return irA('usuarios'); }
+  if (estado.vista !== 'ficha') return;
+  const U = F.usuario;
+  F.zona = F.pauta && F.pauta.zona;
+  const recargar = () => VISTAS.ficha(U.email);
+  const msg = el('textarea', { placeholder: 'Ej: Esta semana bajamos la carga en sentadilla al 70%.', maxlength: '1000', value: U.mensaje || '' });
+  const avisar = el('input', { type: 'checkbox', checked: true });
+  const btnMsg = el('button', { class: 'btn', style: 'margin-top:12px' }, 'Guardar indicación');
+  btnMsg.onclick = async () => {
+    btnMsg.disabled = true;
+    try { await api('adminMensaje', { email: U.email, mensaje: msg.value, avisar: avisar.checked }); aviso(msg.value.trim() ? (avisar.checked ? 'Indicación guardada y enviada ✔' : 'Indicación guardada ✔') : 'Indicación borrada'); }
+    catch (e) { error(e); }
+    btnMsg.disabled = false;
+  };
+  const pautaCont = el('div');
+  const dibPauta = () => pautaCont.replaceChildren(...limpiar(F.pauta && F.pauta.bloques.length ? vistaPauta(F.pauta, fichaBloque, i => { fichaBloque = i; dibPauta(); }, false)
+    : [el('p', { class: 'muted' }, F.errorPauta || 'Sin pauta asignada. Agrega el link con "Editar".')]));
+  if (fichaBloque > ((F.pauta && F.pauta.bloques.length) || 0)) fichaBloque = 0;
+  dibPauta();
+  const total = F.mes.asistio + F.mes.falto;
+  pintar(
+    el('button', { class: 'link', onclick: () => irA('usuarios') }, '‹ Usuarios'),
+    el('div', { class: 'fila' }, el('h1', { class: 'grow' }, U.nombre + ' ' + U.apellido), el('button', { class: 'btn mini sec', onclick: () => formUsuario(U) }, 'Editar')),
+    el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, [U.rol === 'admin' ? 'Entrenador' : cap(U.rol), U.email, U.activo ? null : 'INACTIVO', U.cuenta ? null : 'sin cuenta aún'].filter(Boolean).join(' · ')),
+    el('div', { class: 'stats' },
+      el('div', { class: 'stat' }, el('b', null, F.mes.asistio), el('span', null, 'Asistencias del mes')),
+      el('div', { class: 'stat' }, el('b', null, F.mes.falto), el('span', null, 'Faltas del mes')),
+      el('div', { class: 'stat' }, el('b', null, total ? Math.round(F.mes.asistio * 100 / total) + '%' : '–'), el('span', null, 'Asistencia'))),
+    el('h2', null, 'Indicación para ', U.nombre),
+    el('div', { class: 'card' }, msg, el('label', { class: 'check' }, avisar, 'Avisarle por correo'), btnMsg,
+      el('p', { class: 'muted', style: 'margin:10px 0 0' }, 'La ve arriba de su pauta y al entrar a la app. Para borrarla, deja el texto vacío y guarda.')),
+    el('h2', null, 'Próximos turnos'),
+    F.proximas.length ? el('div', { class: 'card', style: 'padding:6px 16px' }, F.proximas.map(r => el('div', { class: 'persona' },
+      el('span', { class: 'nom' }, cap(fechaLarga(r.fecha)) + ' · ' + r.hora, el('small', null, r.tipo)),
+      el('button', { class: 'btn mini peligro', onclick: () => confirmar('Cancelar reserva', cap(fechaLarga(r.fecha)) + ' · ' + r.hora, 'Cancelar reserva', async () => { await api('adminCancelar', { id: r.id }); aviso('Reserva cancelada'); recargar(); }) }, 'Cancelar'))))
+      : el('p', { class: 'muted' }, 'Sin turnos reservados.'),
+    el('h2', null, 'Sesiones'),
+    F.zona || U.zona ? el('p', { class: 'muted' }, 'Zona controlada con EVA: ' + (F.zona || U.zona)) : null,
+    F.cargaSemanal && F.cargaSemanal.length ? el('div', { class: 'card' }, el('b', null, 'Carga interna semanal (sRPE)'),
+      (() => { const mx = Math.max(...F.cargaSemanal.map(x => x.srpe), 1); return F.cargaSemanal.map(x => el('div', { class: 'barra' }, el('span', null, fechaCorta(x.semana)), el('div', { class: 'pista' }, el('i', { style: 'width:' + Math.round(x.srpe * 100 / mx) + '%' })), el('b', null, x.srpe))); })()) : null,
+    F.sesiones && F.sesiones.length ? el('div', { class: 'card', style: 'padding:6px 12px' }, el('div', { class: 'scroll' }, el('table', { class: 'tabla' },
+      el('thead', null, el('tr', null, ['Fecha', 'Día', 'RPE', 'Min', 'sRPE', 'Antes', 'Dur.', '24 h'].map((x, i) => el('th', { style: i > 1 ? 'text-align:right' : '' }, x)))),
+      el('tbody', null, F.sesiones.map(s => el('tr', null, el('td', null, fechaCorta(s.fecha), s.alerta ? el('span', { class: 'tag bad', style: 'margin-left:6px' }, '!') : null), el('td', null, (s.bloque || '').split(' · ')[0]),
+        el('td', { class: 'n' }, s.rpe), el('td', { class: 'n' }, s.duracion), el('td', { class: 'n' }, s.srpe),
+        ...[s.evaAntes, s.evaDurante, s.eva24].map(v => el('td', { class: 'n' }, v !== '' ? el('span', { class: 'tag ' + evaClase(v) }, v) : '–')))))))) : el('p', { class: 'muted' }, 'Aún no registra sesiones.'),
+    F.control && F.control.length ? [el('h2', null, 'Control semanal'), el('div', { class: 'card', style: 'padding:6px 12px' }, el('div', { class: 'scroll' }, el('table', { class: 'tabla' },
+      el('thead', null, el('tr', null, ['Semana', 'Peso', 'Cancha', 'Partidos', 'Min', 'Notas'].map((x, i) => el('th', { style: i && i < 5 ? 'text-align:right' : '' }, x)))),
+      el('tbody', null, F.control.map(c => el('tr', null, el('td', null, fechaCorta(c.semana)), el('td', { class: 'n' }, c.peso || '–'), el('td', { class: 'n' }, c.cancha || '–'), el('td', { class: 'n' }, c.partidos || '–'), el('td', { class: 'n' }, c.minutos || '–'), el('td', { style: 'white-space:normal;min-width:140px' }, c.notas || ''))))))) ] : null,
+    el('h2', null, 'Pauta y progreso'),
+    pautaCont,
+    el('h2', null, 'Últimos registros'),
+    el('div', { class: 'card' }, F.registros.length ? F.registros.slice(0, 15).map(r => el('div', { class: 'reg' },
+      el('div', { class: 'fila' }, el('b', { class: 'grow' }, r.ejercicio), el('span', { class: 'muted' }, fechaCorta(r.fecha) + ' ' + String(r.hora).slice(0, 5))),
+      el('div', { class: 'datos', style: 'margin:6px 0 0' }, textoSeries(r.series) ? el('span', { class: 'dato' }, textoSeries(r.series)) : null, r.e1rm ? el('span', { class: 'dato' }, '1RM ≈ ', el('b', null, Math.round(r.e1rm)), ' kg') : null,
+        r.eva !== '' ? el('span', { class: 'tag ' + evaClase(r.eva) }, 'EVA ' + r.eva) : null),
+      r.comentario ? el('div', { class: 'nota', style: 'margin:6px 0 0' }, '“' + r.comentario + '”') : null)) : el('p', { class: 'muted' }, 'Todavía no registra.')),
+    el('h2', null, 'Asistencia'),
+    el('div', { class: 'card', style: 'padding:6px 16px' }, F.asistencia.length ? F.asistencia.slice(0, 12).map(a => el('div', { class: 'persona' },
+      el('span', { class: 'nom' }, cap(fechaLarga(a.fecha)) + ' · ' + a.hora), el('span', { class: 'tag ' + (a.estado === 'Asistió' ? 'ok' : 'bad') }, a.estado))) : el('p', { class: 'muted' }, 'Aún sin asistencia marcada.')));
+};
+
+/** "3 × 62,5 kg × 4 (RIR 2)" o detalle por serie si varían. */
+function textoSeries(series) {
+  const s = (series || []).filter(x => x.carga || x.reps || x.rir);
+  if (!s.length) return '';
+  const k = x => [x.carga, x.reps, x.rir].join('|');
+  const fmt = x => [x.carga && x.carga + ' kg', x.reps && '× ' + x.reps, x.rir !== '' && x.rir != null && '(RIR ' + x.rir + ')'].filter(Boolean).join(' ');
+  return s.every(x => k(x) === k(s[0])) ? s.length + ' × ' + fmt(s[0]) : s.map(fmt).join(' · ');
+}
+
+VISTAS.registros = async () => {
+  if (!esProfe()) return irA('inicio');
+  cargando();
+  let R;
+  try { R = await api('adminRegistros'); } catch (e) { error(e); return; }
+  if (estado.vista !== 'registros') return;
+  let vista = 'alertas';
+  const alertasEj = R.ejercicios.filter(r => r.eva !== '' && +r.eva > 3);
+  const nAlertas = R.sesiones.filter(s => s.alerta).length + alertasEj.length;
+  const seg = el('div', { class: 'seg' }), cont = el('div', { class: 'card' });
+  const fSesion = s => el('div', { class: 'reg' },
+    el('div', { class: 'fila' }, el('button', { class: 'link grow', style: 'text-align:left;padding:0', onclick: () => irA('ficha', s.email) }, s.nombre), el('span', { class: 'muted' }, fechaCorta(s.fecha) + ' ' + s.hora)),
+    el('div', { class: 'datos', style: 'margin:6px 0 0;align-items:center' }, el('span', null, 'Sesión' + (s.bloque ? ' · ' + s.bloque : '')), el('span', { class: 'dato' }, 'RPE ' + s.rpe + ' · ' + s.duracion + ' min'), el('span', { class: 'dato' }, 'sRPE ', el('b', null, s.srpe))),
+    el('div', { class: 'datos', style: 'margin:6px 0 0;align-items:center' }, el('span', { class: 'muted' }, 'EVA' + (s.zona ? ' ' + s.zona.toLowerCase() : '') + ':'),
+      [['antes', s.evaAntes], ['durante', s.evaDurante], ['24 h', s.eva24]].map(([k, v]) => v !== '' ? el('span', { class: 'tag ' + evaClase(v) }, k + ' ' + v) : el('span', { class: 'tag gris' }, k + ' –'))),
+    s.notas ? el('div', { class: 'nota', style: 'margin:6px 0 0' }, '“' + s.notas + '”') : null);
+  const fEj = r => el('div', { class: 'reg' },
+    el('div', { class: 'fila' }, el('button', { class: 'link grow', style: 'text-align:left;padding:0', onclick: () => irA('ficha', r.email) }, r.nombre), el('span', { class: 'muted' }, fechaCorta(r.fecha) + ' ' + r.hora)),
+    el('div', { class: 'datos', style: 'margin:6px 0 0;align-items:center' }, el('span', null, r.ejercicio), textoSeries(r.series) ? el('span', { class: 'dato' }, textoSeries(r.series)) : null,
+      r.e1rm ? el('span', { class: 'dato' }, '1RM ≈ ' + Math.round(r.e1rm) + ' kg') : null, r.eva !== '' ? el('span', { class: 'tag ' + evaClase(r.eva) }, 'EVA ' + r.eva) : null),
+    r.comentario ? el('div', { class: 'nota', style: 'margin:6px 0 0' }, '“' + r.comentario + '”') : null);
+  const dib = () => {
+    seg.replaceChildren(...[['alertas', 'Alertas' + (nAlertas ? ' (' + nAlertas + ')' : '')], ['sesiones', 'Sesiones'], ['ejercicios', 'Ejercicios']].map(([k, t]) => el('button', { class: vista === k ? 'on' : '', onclick: () => { vista = k; dib(); } }, t)));
+    let items;
+    if (vista === 'sesiones') items = R.sesiones.map(fSesion);
+    else if (vista === 'ejercicios') items = R.ejercicios.map(fEj);
+    else items = R.sesiones.filter(s => s.alerta).map(fSesion).concat(alertasEj.map(fEj));
+    cont.replaceChildren(...(items.length ? items : [el('p', { class: 'muted' }, vista === 'alertas' ? 'Sin alertas. 👌' : 'No hay registros.')]));
+  };
+  pintar(el('h1', null, 'Registros'), el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, 'Alerta: EVA mayor que 3, o EVA a las 24 h peor que antes de entrenar. También te llega por correo.'), seg, cont);
+  dib();
+};
+
+/* ================================================================
+ *  MODO DEMOSTRACIÓN (solo si API_URL está vacío)
+ * ================================================================ */
+const demo = (() => {
+  const HORAS = ['10:00', '11:00', '14:30', '15:30', '20:30'];
+  const ymd = d => d.toLocaleDateString('sv-SE');
+  const diaN = off => ymd(new Date(Date.now() + off * 864e5));
+  const U = [
+    { email: 'admin@gravityroom.cl', nombre: 'Alejandro', apellido: 'Asencio', rol: 'admin', activo: true, cuenta: true, pauta: '' },
+    { email: 'emilio@demo.cl', nombre: 'Emilio', apellido: 'Pérez', rol: 'atleta', activo: true, cuenta: true, pauta: 'https://docs.google.com/spreadsheets/d/demo' },
+    { email: 'maria@demo.cl', nombre: 'María', apellido: 'Angélica', rol: 'paciente', activo: true, cuenta: true, pauta: '' },
+    { email: 'pedro@demo.cl', nombre: 'Pedro', apellido: 'Villagrán', rol: 'atleta', activo: true, cuenta: true, pauta: '' },
+    { email: 'joaquin@demo.cl', nombre: 'Joaquín', apellido: 'Suárez', rol: 'atleta', activo: true, cuenta: false, pauta: '' },
+    { email: 'sergio@demo.cl', nombre: 'Sergio', apellido: 'Orrego', rol: 'paciente', activo: true, cuenta: true, pauta: '' }
+  ];
+  const msgs = { 'emilio@demo.cl': { m: 'Esta semana bajamos la carga en sentadilla al 70% y cuidamos la rodilla en la bajada.', f: diaN(-1) } };
+  let nid = 1;
+  const R = [], ASIS = {}, BLOQ = [], ESP = [], REG = [];
+  // Datos de ejemplo: reservas pasadas y futuras
+  for (let off = -7; off <= 10; off++) {
+    const d = new Date(Date.now() + off * 864e5); if (d.getDay() === 0 || d.getDay() === 6) continue;
+    HORAS.forEach((h, i) => {
+      const n = (d.getDate() + i) % 4;
+      ['pedro@demo.cl', 'joaquin@demo.cl', 'sergio@demo.cl'].slice(0, n).forEach(e => R.push({ id: 'D' + nid++, fecha: ymd(d), hora: h, email: e }));
+      if (off < 0) R.filter(r => r.fecha === ymd(d) && r.hora === h).forEach((r, j) => ASIS[r.fecha + '|' + h + '|' + r.email] = (j + d.getDate()) % 5 ? 'Asistió' : 'Faltó');
+    });
+  }
+  const rm = (w, r, rir) => Math.round(((w * (1 + (r + rir) / 30)) + (w * 36 / (37 - r - rir))) / 2 * 10) / 10;
+  const hist = (vals) => vals.map((v, i) => ({ fecha: diaN(-(vals.length - i) * 3), hora: '11:30', carga: String(v[0]), rir: String(v[1]), eva: String(v[2]), comentario: '',
+    series: [1, 2, 3].map(() => ({ carga: String(v[0]), reps: '5', rir: String(v[1]) })), e1rm: rm(v[0], 5, v[1]) }));
+  const SES = [
+    { id: 'S1', fecha: diaN(-1), hora: '12:10', email: 'emilio@demo.cl', nombre: 'Emilio Pérez', bloque: 'Día 2 · Jueves', semana: 'S2', rpe: '6', duracion: '65', srpe: '390', zona: 'Rodilla derecha', evaAntes: '1', evaDurante: '2', eva24: '', notas: '' },
+    { id: 'S2', fecha: diaN(-4), hora: '11:55', email: 'emilio@demo.cl', nombre: 'Emilio Pérez', bloque: 'Día 1 · Lunes', semana: 'S2', rpe: '7', duracion: '70', srpe: '490', zona: 'Rodilla derecha', evaAntes: '1', evaDurante: '2', eva24: '1', notas: '' },
+    { id: 'S3', fecha: diaN(-1), hora: '16:40', email: 'sergio@demo.cl', nombre: 'Sergio Orrego', bloque: 'Rehabilitación', semana: '', rpe: '5', duracion: '50', srpe: '250', zona: 'Rodilla derecha', evaAntes: '2', evaDurante: '5', eva24: '4', notas: 'Molestia al bajar la escalera' },
+    { id: 'S4', fecha: diaN(-2), hora: '15:30', email: 'maria@demo.cl', nombre: 'María Angélica', bloque: 'Rehabilitación', semana: '', rpe: '4', duracion: '45', srpe: '180', zona: 'Zona lumbar', evaAntes: '3', evaDurante: '3', eva24: '2', notas: '' }];
+  const CTRL = {};
+  const alerta = s => (s.evaDurante !== '' && +s.evaDurante > 3) || (s.eva24 !== '' && s.evaAntes !== '' && +s.eva24 > +s.evaAntes) || (s.eva24 !== '' && +s.eva24 > 3);
+  const pend = e => { const s = SES.filter(x => x.email === e && x.eva24 === '' && x.fecha < ymd(new Date())).pop(); return s ? { id: s.id, fecha: s.fecha, bloque: s.bloque, zona: s.zona, evaAntes: s.evaAntes } : null; };
+  const lunes = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  const H = { 'b. back squat': hist([[50, 3, 3], [52.5, 3, 2], [55, 3, 2], [57.5, 3, 2], [60, 3, 1], [65, 2, 1]]), 'c1. press de banca con barra': hist([[40, 3, 0], [42.5, 3, 0], [45, 2, 0]]) };
+  const nombreDe = e => { const u = U.find(x => x.email === e); return u ? u.nombre + ' ' + u.apellido : e; };
+  const PAUTA_BASE = {"titulo": "Pauta de ejemplo", "bloques": [{"nombre": "Día 1 · Lunes", "subtitulo": "Fuerza", "grupos": [{"nombre": "Fuerza (valores de la semana 1)", "ejercicios": [{"ejercicio": "Calentamiento: movilidad general + activación", "calentamiento": true, "series": "1", "reps": "8–10 min", "intensidad": "RPE 3–4", "carga": "PC", "descanso": "", "notas": "Movilidad de cadera y tobillo.", "extras": [], "historial": [], "semana": null}, {"ejercicio": "A. Salto al cajón bajo", "calentamiento": false, "series": "3", "reps": "4", "intensidad": "Máxima intención", "carga": "PC", "descanso": "90 s", "notas": "Aterrizaje suave y controlado.", "extras": [{"titulo": "Tempo", "valor": "Explosivo"}], "historial": [], "semana": null}, {"ejercicio": "B. Back squat", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "75% 1RM (RIR 3)", "carga": "60", "descanso": "3 min", "notas": "Profundidad paralela con control.", "extras": [{"titulo": "Tempo", "valor": "3-0-X-0"}], "historial": [], "semana": {"semana": "S2", "valor": "3×4 @ 80% · 65 kg"}}, {"ejercicio": "C1. Press de banca con barra", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "75% 1RM (RIR 3)", "carga": "45", "descanso": "90 s → C2", "notas": "Superserie con C2.", "extras": [{"titulo": "Tempo", "valor": "2-0-X-0"}], "historial": [], "semana": {"semana": "S2", "valor": "3×4 @ 80% · 47,5 kg"}}, {"ejercicio": "C2. Remo con barra", "calentamiento": false, "series": "3", "reps": "6", "intensidad": "75% 1RM (RIR 3)", "carga": "40", "descanso": "90 s → C1", "notas": "Pausa 1 s arriba.", "extras": [{"titulo": "Tempo", "valor": "2-0-1-1"}], "historial": [], "semana": {"semana": "S2", "valor": "3×5 @ 80% · 42,5 kg"}}, {"ejercicio": "D. Plancha lateral", "calentamiento": false, "series": "2", "reps": "30 s por lado", "intensidad": "RPE 6", "carga": "PC", "descanso": "60 s", "notas": "", "extras": [{"titulo": "Tempo", "valor": "Isométrico"}], "historial": [], "semana": null}]}]}, {"nombre": "Día 2 · Jueves", "subtitulo": "Potencia, volumen bajo", "grupos": [{"nombre": "Potencia, volumen bajo", "ejercicios": [{"ejercicio": "A. Lanzamiento de balón medicinal", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "Máxima intención", "carga": "4", "descanso": "90 s", "notas": "", "extras": [{"titulo": "Tempo", "valor": "Explosivo"}], "historial": [], "semana": null}, {"ejercicio": "B. Peso muerto convencional", "calentamiento": false, "series": "3", "reps": "4", "intensidad": "70% 1RM (RIR 3)", "carga": "70", "descanso": "2 min", "notas": "Técnica ante todo.", "extras": [{"titulo": "Tempo", "valor": "2-0-X-1"}], "historial": [], "semana": {"semana": "S2", "valor": "3×3 @ 75% · 75 kg"}}]}]}], "info": [{"titulo": "Bloque de ejemplo (4 semanas)", "filas": [["Fase", "Mantener fuerza y potencia"], ["Días", "Lunes (fuerza) y jueves (potencia)"], ["Duración", "60 min por sesión"], ["Reglas de control"], ["• Nunca por debajo de RIR 2."], ["• Si la EVA pasa de 3, avisar al entrenador."]]}], "progresion": {"titulo": "Progresión semanal (ejemplo)", "columnas": ["Semana", "Back squat (D1)", "Press banca (D1)", "Remo (D1)", "Peso muerto (D2)", "Objetivo"], "filas": [{"semana": "S1", "valores": ["S1", "3×5 @ 75% · 60 kg", "3×5 @ 75% · 45 kg", "3×6 @ 75% · 40 kg", "3×4 @ 70% · 70 kg", "Reintroducción"]}, {"semana": "S2", "valores": ["S2", "3×4 @ 80% · 65 kg", "3×4 @ 80% · 47,5 kg", "3×5 @ 80% · 42,5 kg", "3×3 @ 75% · 75 kg", "Carga"]}, {"semana": "S3", "valores": ["S3", "3×3 @ 85% · 67,5 kg", "3×3 @ 85% · 50 kg", "3×4 @ 85% · 45 kg", "3×3 @ 80% · 80 kg", "Intensificación"]}, {"semana": "S4", "valores": ["S4", "2×3 @ 75% · 60 kg", "2×3 @ 75% · 45 kg", "2×5 @ 75% · 40 kg", "2×3 @ 70% · 70 kg", "Descarga"]}], "actual": 1}};
+  const pauta = () => {
+    const P = JSON.parse(JSON.stringify(PAUTA_BASE));
+    P.bloques.forEach(b => b.grupos.forEach(g => g.ejercicios.forEach(e => { e.historial = H[e.ejercicio.toLowerCase()] || []; })));
+    P.zona = 'Rodilla derecha'; P.conControl = true; P.semana = 'S2';
+    return P;
+  };
+  function dias(email, desde, cant) {
+    const out = [], now = new Date();
+    for (let i = desde; i < desde + cant; i++) {
+      const d = new Date(now.getTime() + i * 864e5), f = ymd(d), dow = d.getDay();
+      const bd = BLOQ.find(b => b.fecha === f && !b.hora);
+      out.push({ fecha: f, diaBloqueado: !!bd, turnos: (dow === 0 || dow === 6 ? [] : HORAS).map(h => {
+        const b = bd || BLOQ.find(x => x.fecha === f && x.hora === h);
+        const personas = R.filter(r => r.fecha === f && r.hora === h).map(r => ({ nombre: nombreDe(r.email), email: r.email, key: r.email, reservaId: r.id,
+          tipo: (U.find(u => u.email === r.email) || {}).rol === 'paciente' ? 'Rehabilitación' : r.tipo || 'Entrenamiento', asistencia: ASIS[f + '|' + h + '|' + r.email] || '' }));
+        const ini = new Date(f + 'T' + h + ':00');
+        return { hora: h, libres: Math.max(0, 3 - personas.length), abierto: !b && ini - now > 2 * 36e5, pasado: ini < now, bloqueado: !!b, motivo: b ? b.motivo : '',
+          mio: personas.some(p => p.email === email), espera: ESP.some(x => x.fecha === f && x.hora === h && x.email === email), personas };
+      }) });
+    }
+    return out;
+  }
+  return async function (p) {
+    await new Promise(r => setTimeout(r, 200));
+    const ok = data => ({ ok: true, data }), no = error => ({ ok: false, error });
+    const ses = p.token ? JSON.parse(store.get('demo_ses') || 'null') : null;
+    const yo = () => { if (!ses) throw 0; return ses.email; };
+    const profe = () => { if (!ses || ses.rol !== 'admin') throw 0; };
+    try {
+      switch (p.action) {
+        case 'config': return ok({ nombre: 'Gravity Room', cupos: 3, duracion: 60, horasCancelacion: 12 });
+        case 'turnos': return ok(dias(ses && ses.email, 0, 14));
+        case 'reservarEvaluacion':
+          if (!p.nombre.trim() || !p.apellido.trim()) return no('Escribe tu nombre y apellido.');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) return no('Revisa tu correo electrónico.');
+          R.push({ id: 'D' + nid++, fecha: p.fecha, hora: p.hora, email: p.email.trim(), tipo: 'Evaluación' }); U.push({ email: p.email.trim(), nombre: p.nombre, apellido: p.apellido, rol: 'evaluación', activo: false }); return ok({});
+        case 'login': case 'definirClave': {
+          if (p.action === 'login' && p.password !== 'demo1234') return no('Correo o contraseña incorrectos.');
+          if (p.action === 'definirClave' && p.codigo !== '123456') return no('Código incorrecto.');
+          if (p.action === 'definirClave' && (p.password || '').length < 8) return no('La contraseña debe tener al menos 8 caracteres.');
+          const admin = p.portal ? p.portal === 'entrenador' : estado.rol === 'admin';
+          const s = admin ? { email: 'admin@gravityroom.cl', rol: 'admin', nombre: 'Alejandro' } : { email: 'emilio@demo.cl', rol: 'atleta', nombre: 'Emilio' };
+          store.set('demo_ses', JSON.stringify(s)); return ok({ token: 'demo', nombre: s.nombre, rol: s.rol });
+        }
+        case 'solicitarCodigo': return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((p.email || '').trim()) ? ok({}) : no('Revisa tu correo electrónico.');
+        case 'logout': store.set('demo_ses', null); return ok({});
+        case 'perfil': { const e = yo(); return ok({ nombre: ses.nombre, rol: ses.rol, mensaje: (msgs[e] || {}).m || '', mensajeFecha: (msgs[e] || {}).f || '', pendiente24: pend(e) }); }
+        case 'registrarSesion': { const e = yo(); if (p.rpe === '' || p.rpe == null) return no('Marca el RPE de la sesión (0 a 10).'); if (!(+p.duracion >= 5)) return no('Escribe la duración en minutos.');
+          SES.unshift({ id: 'S' + nid++, fecha: ymd(new Date()), hora: new Date().toTimeString().slice(0, 5), email: e, nombre: nombreDe(e), bloque: p.bloque, semana: p.semana, rpe: String(p.rpe), duracion: String(p.duracion), srpe: String(+p.rpe * +p.duracion), zona: p.zona, evaAntes: String(p.evaAntes), evaDurante: String(p.evaDurante), eva24: '', notas: p.notas });
+          return ok({ srpe: +p.rpe * +p.duracion }); }
+        case 'eva24': { yo(); const s = SES.find(x => x.id === p.id); if (s) s.eva24 = String(p.eva); return ok({}); }
+        case 'controlSemanal': { const e = yo(); CTRL[e + '|' + lunes()] = { semana: lunes(), peso: p.peso, cancha: p.cancha, partidos: p.partidos, minutos: p.minutos, notas: p.notas }; return ok({}); }
+        case 'reservar': { const e = yo(); if (R.some(r => r.fecha === p.fecha && r.hora === p.hora && r.email === e)) return no('Ya tienes reservado ese turno.');
+          R.push({ id: 'D' + nid++, fecha: p.fecha, hora: p.hora, email: e }); const i = ESP.findIndex(x => x.fecha === p.fecha && x.hora === p.hora && x.email === e); if (i > -1) ESP.splice(i, 1); return ok({}); }
+        case 'esperar': { const e = yo(); const i = ESP.findIndex(x => x.fecha === p.fecha && x.hora === p.hora && x.email === e);
+          if (p.salir) { if (i > -1) ESP.splice(i, 1); return ok({ enEspera: false }); } if (i < 0) ESP.push({ fecha: p.fecha, hora: p.hora, email: e }); return ok({ enEspera: true }); }
+        case 'misReservas': { const e = yo(); return ok(R.filter(r => r.email === e && new Date(r.fecha + 'T' + r.hora) > new Date()).map(r => ({ ...r, tipo: 'Entrenamiento', cancelable: new Date(r.fecha + 'T' + r.hora) - new Date() >= 12 * 36e5 })).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))); }
+        case 'cancelar': case 'adminCancelar': { if (p.action === 'adminCancelar') profe(); else yo(); const i = R.findIndex(r => r.id === p.id); if (i > -1) R.splice(i, 1); return ok({}); }
+        case 'cancelarConClave': return ok({});
+        case 'pauta': { const e = yo(); return ok({ ...pauta(), mensaje: (msgs[e] || {}).m || '', mensajeFecha: (msgs[e] || {}).f || '', pendiente24: pend(e),
+          sesiones: SES.filter(s => s.email === e), control: CTRL[e + '|' + lunes()] || null }); }
+        case 'registrar': { const e = yo(); const ss = (p.series || []).filter(s => s.carga || s.reps || s.rir).map(s => ({ ...s, carga: String(s.carga).replace(',', '.').replace(/\s*kg$/i, '') }));
+          const top = ss.reduce((a, s) => +s.carga > +(a.carga || -1) ? s : a, {}); const rms = p.sin1RM ? [] : ss.map(s => unoRM(s.carga, s.reps, s.rir)).filter(Boolean);
+          const reg = { fecha: ymd(new Date()), hora: new Date().toTimeString().slice(0, 5), series: ss, carga: top.carga || '', rir: ss.length ? String(Math.min(...ss.filter(s => s.rir !== '').map(s => parseFloat(s.rir)).concat([99])) === '99' ? '' : Math.min(...ss.filter(s => s.rir !== '').map(s => parseFloat(s.rir)))) : '', e1rm: rms.length ? Math.max(...rms) : '', eva: String(p.eva ?? ''), comentario: p.comentario };
+          (H[p.ejercicio.toLowerCase()] = H[p.ejercicio.toLowerCase()] || []).push(reg); REG.unshift({ ...reg, email: e, nombre: nombreDe(e), ejercicio: p.ejercicio }); return ok({}); }
+        case 'adminAgenda': profe(); return ok({ cupos: 3, dias: dias('', -7, 22) });
+        case 'adminAsistencia': profe(); { const k = p.fecha + '|' + p.hora + '|' + p.key; if (p.estado) ASIS[k] = p.estado === 'asistio' ? 'Asistió' : 'Faltó'; else delete ASIS[k]; return ok({}); }
+        case 'adminReservar': profe(); R.push({ id: 'D' + nid++, fecha: p.fecha, hora: p.hora, email: p.email }); return ok({});
+        case 'adminBloquear': profe(); { for (let i = BLOQ.length - 1; i >= 0; i--) if (BLOQ[i].fecha === p.fecha && BLOQ[i].hora === (p.hora || '')) BLOQ.splice(i, 1);
+          if (p.bloquear) BLOQ.push({ fecha: p.fecha, hora: p.hora || '', motivo: p.motivo || 'Bloqueado por el profe' }); return ok({}); }
+        case 'adminUsuarios': profe(); { const mes = ymd(new Date()).slice(0, 7);
+          return ok(U.filter(u => u.rol !== 'evaluación').map(u => { const m = { asistio: 0, falto: 0 };
+            Object.keys(ASIS).forEach(k => { const [f, , e] = k.split('|'); if (e === u.email && f.startsWith(mes)) ASIS[k] === 'Asistió' ? m.asistio++ : m.falto++; });
+            const ss = SES.find(s => s.email === u.email); const ur = ss ? { eva: ss.eva24 !== '' ? ss.eva24 : ss.evaDurante } : null;
+            return { ...u, mes: m, ultimoRegistro: ur }; })); }
+        case 'adminGuardarUsuario': profe(); {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((p.email || '').trim())) return no('Revisa el correo.'); if (!p.nombre.trim()) return no('Falta el nombre.');
+          const e = p.email.trim().toLowerCase(), ex = U.find(u => u.email === (p.original || e));
+          if (!p.original && ex) return no('Ya existe un usuario con ese correo.');
+          if (ex) Object.assign(ex, { email: e, nombre: p.nombre, apellido: p.apellido, rol: p.rol, pauta: p.pauta, activo: p.activo });
+          else U.push({ email: e, nombre: p.nombre, apellido: p.apellido, rol: p.rol, pauta: p.pauta, activo: true, cuenta: false }); return ok({}); }
+        case 'adminFicha': profe(); { const u = U.find(x => x.email === p.email); if (!u) return no('Usuario no encontrado.');
+          const prox = R.filter(r => r.email === u.email && new Date(r.fecha + 'T' + r.hora) > new Date()).map(r => ({ ...r, tipo: u.rol === 'paciente' ? 'Rehabilitación' : 'Entrenamiento' })).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+          const asis = Object.keys(ASIS).filter(k => k.endsWith('|' + u.email)).map(k => { const [fecha, hora] = k.split('|'); return { fecha, hora, estado: ASIS[k] }; }).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+          const m = { asistio: asis.filter(a => a.estado === 'Asistió').length, falto: asis.filter(a => a.estado === 'Faltó').length };
+          const conPauta = u.email === 'emilio@demo.cl';
+          const regs = conPauta ? Object.keys(H).flatMap(k => H[k].map(r => ({ ...r, ejercicio: k.replace(/^./, c => c.toUpperCase()) }))).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora)) : REG.filter(r => r.email === u.email);
+          const sesU = SES.filter(s => s.email === u.email).map(s => ({ ...s, alerta: alerta(s) }));
+          const porSem = {}; sesU.forEach(s => { const d = new Date(s.fecha + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const l = ymd(d); porSem[l] = (porSem[l] || 0) + +s.srpe; });
+          return ok({ usuario: { ...u, mensaje: (msgs[u.email] || {}).m || '', mensajeFecha: (msgs[u.email] || {}).f || '' }, proximas: prox, asistencia: asis, mes: m,
+            pauta: conPauta ? pauta() : { bloques: [] }, errorPauta: '', registros: regs, sesiones: sesU,
+            cargaSemanal: Object.keys(porSem).sort().map(k => ({ semana: k, srpe: porSem[k] })),
+            control: Object.keys(CTRL).filter(k => k.startsWith(u.email + '|')).map(k => CTRL[k]) }); }
+        case 'adminMensaje': profe(); msgs[p.email] = { m: p.mensaje, f: ymd(new Date()) }; return ok({});
+        case 'adminRegistros': profe(); return ok({ sesiones: SES.map(s => ({ ...s, alerta: alerta(s) })),
+          ejercicios: REG.concat([
+            { fecha: ymd(new Date()), hora: '11:40', email: 'sergio@demo.cl', nombre: 'Sergio Orrego', ejercicio: 'Sentadilla búlgara', series: [{ carga: '14', reps: '8', rir: '2' }, { carga: '14', reps: '8', rir: '2' }], e1rm: '', eva: '5', comentario: 'Molestia en rodilla derecha' },
+            { fecha: ymd(new Date()), hora: '10:55', email: 'emilio@demo.cl', nombre: 'Emilio Pérez', ejercicio: 'B. Back squat', series: [1, 2, 3].map(() => ({ carga: '65', reps: '4', rir: '2' })), e1rm: '78', eva: '', comentario: '' }]) });
+        default: return no('Acción desconocida.');
+      }
+    } catch (e) { return no(ses ? 'Solo el profe puede hacer esto.' : 'SESION'); }
+  };
+})();
+
+/* ---------------- arranque ---------------- */
+(async function arrancar() {
+  if (!DEMO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  try { estado.config = Object.assign(estado.config, await api('config', { token: '' })); } catch (e) {}
+  const q = new URLSearchParams(location.search);
+  if (q.get('cancelar') && q.get('k')) return irA('cancelarLink', { id: q.get('cancelar'), k: q.get('k') });
+  if (!estado.token && location.hash === '#entrenador') return irA('ingresar', { portal: 'entrenador' });
+  irA('inicio');
+})();
+}
+</script>
+</body>
+</html>
