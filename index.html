@@ -128,6 +128,13 @@
   details.grupo[open] summary::after { transform: rotate(90deg); }
   .ej { border-top: 1px solid var(--line); padding: 14px 18px; }
   .ej-t { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .ej-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .btn-demo { flex: 0 0 auto; min-height: 34px; padding: 5px 12px; font-size: 13px; }
+  .demo-media { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; margin: 6px auto 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); object-fit: contain; image-rendering: auto; }
+  .demo-video { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 14px; margin: 6px 0 12px; }
+  .demo-pasos { margin: 0 0 12px; padding-left: 20px; color: var(--tx2); font-size: 15px; }
+  .demo-pasos li { margin-bottom: 6px; }
+  .demo-cred { font-size: 12px; color: var(--tx3); margin: 0 0 12px; }
   .datos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .dato { font-size: 13px; background: var(--bg2); border-radius: 8px; padding: 4px 9px; color: var(--tx2); white-space: nowrap; }
   .dato b { color: var(--tx); }
@@ -721,6 +728,53 @@ function formSesion(P, b, recargar) {
   };
 }
 
+/* ================================================================
+ *  DEMOS DE EJERCICIOS (columna "Demo" de la pauta)
+ *  En la pauta: columna "Demo" con el ID del catálogo (ej. 0001),
+ *  o un link de YouTube / GIF / imagen / video propio.
+ * ================================================================ */
+const DEMO_GIF_BASE = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/';
+const DEMO_CREDITO = 'Animación © Gym visual — gymvisual.com';
+const esColDemo = t => /^\s*(demo|gif|video)\s*$/i.test(String(t || ''));
+function valorDemo(e) {
+  if (e.demo) return String(e.demo).trim();
+  const x = (e.extras || []).find(x => esColDemo(x.titulo) && String(x.valor || '').trim());
+  return x ? String(x.valor).trim() : '';
+}
+let catalogoDemo = null;
+async function cargarCatalogo() {
+  if (!catalogoDemo) catalogoDemo = fetch('ejercicios.json').then(r => { if (!r.ok) throw new Error('catálogo'); return r.json(); }).catch(err => { catalogoDemo = null; throw err; });
+  return catalogoDemo;
+}
+function idYoutube(u) {
+  const m = String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i);
+  return m ? m[1] : '';
+}
+async function verDemo(nombre, valor) {
+  const cuerpo = el('div', null, el('div', { class: 'cargando' }, el('div', { class: 'spin' })));
+  const h = hojaInferior(el('h3', null, nombre), cuerpo,
+    el('button', { class: 'btn sec', style: 'margin-top:6px', onclick: () => h.cerrar() }, 'Cerrar'));
+  const poner = (...n) => cuerpo.replaceChildren(...limpiar(n));
+  const v = String(valor).trim();
+  if (/^https?:\/\//i.test(v)) {
+    const yt = idYoutube(v);
+    if (yt) return poner(el('iframe', { class: 'demo-video', src: 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, title: nombre }));
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(v)) return poner(el('video', { class: 'demo-media', src: v, autoplay: true, loop: true, muted: true, playsinline: true, controls: true }));
+    if (/\.(gif|png|jpe?g|webp)(\?|$)/i.test(v)) return poner(el('img', { class: 'demo-media', src: v, alt: 'Demostración de ' + nombre, loading: 'lazy' }));
+    return poner(el('p', { class: 'muted' }, 'La demo está en un enlace externo.'), el('a', { class: 'btn', href: v, target: '_blank', rel: 'noopener' }, 'Abrir demo'));
+  }
+  const id = /^\d+$/.test(v) ? v.padStart(4, '0') : v;
+  try {
+    const C = await cargarCatalogo();
+    const ej = C[id];
+    if (!ej) return poner(el('p', { class: 'muted' }, 'No encontramos la demo "' + v + '". Avísale a tu entrenador.'));
+    const [, gif, pasos] = ej;
+    poner(el('img', { class: 'demo-media', src: DEMO_GIF_BASE + gif, alt: 'Demostración de ' + nombre }),
+      pasos && pasos.length ? el('ol', { class: 'demo-pasos' }, pasos.filter(Boolean).map(p => el('li', null, p))) : null,
+      el('p', { class: 'demo-cred' }, DEMO_CREDITO));
+  } catch (err) { poner(el('p', { class: 'muted' }, 'No se pudo cargar la demo. Revisa tu conexión e intenta de nuevo.')); }
+}
+
 /** Dibuja la pauta. editable = el usuario puede registrar. */
 function vistaPauta(P, sel, alCambiar, editable) {
   const hayInfo = (P.info && P.info.length) || P.progresion;
@@ -739,15 +793,17 @@ function vistaPauta(P, sel, alCambiar, editable) {
       g.ejercicios.map(e => {
         const hist = e.historial || [];
         const ult = hist[hist.length - 1];
+        const demo = valorDemo(e);
         const datos = [['Series', e.series], ['Reps', e.reps], ['Intensidad', e.intensidad], ['Carga', e.carga], ['RIR', e.rir], ['Descanso', e.descanso]]
-          .concat((e.extras || []).map(x => [x.titulo, x.valor])).filter(x => x[1]);
+          .concat((e.extras || []).filter(x => !esColDemo(x.titulo)).map(x => [x.titulo, x.valor])).filter(x => x[1]);
         let ultTxt = 'Sin registros aún';
         if (ult) {
           const partes = [ult.series && ult.series.length > 1 && ult.series.length + ' series', ult.carga && ult.carga + ' kg', ult.rir !== '' && ult.rir != null && 'RIR ' + ult.rir, !P.sin1RM && ult.e1rm && '1RM ≈ ' + Math.round(ult.e1rm) + ' kg', ult.eva !== '' && ult.eva != null && 'EVA ' + ult.eva].filter(Boolean).join(' · ');
           ultTxt = ult.fecha === hoyStr() ? [el('span', { class: 'hecho' }, '✔ Hoy'), ' · ' + partes] : 'Último ' + fechaCorta(ult.fecha) + ' · ' + partes;
         }
         return el('div', { class: 'ej' + (e.calentamiento ? ' calent' : '') },
-          el('div', { class: 'ej-t' }, e.ejercicio),
+          el('div', { class: 'ej-t' }, el('span', null, e.ejercicio),
+            demo ? el('button', { class: 'btn mini sec btn-demo', onclick: () => verDemo(e.ejercicio, demo) }, '▶ Ver demo') : null),
           e.semana ? el('div', { class: 'esta-semana' }, el('span', null, 'Esta semana'), el('b', null, e.semana.valor)) : null,
           el('div', { class: 'datos' }, datos.map(([k, v]) => el('span', { class: 'dato' }, k + ' ', el('b', null, v)))),
           e.notas ? el('div', { class: 'nota' }, e.notas) : null,
@@ -1213,7 +1269,7 @@ const demo = (() => {
   const lunes = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
   const H = { 'b. back squat': hist([[50, 3, 3], [52.5, 3, 2], [55, 3, 2], [57.5, 3, 2], [60, 3, 1], [65, 2, 1]]), 'c1. press de banca con barra': hist([[40, 3, 0], [42.5, 3, 0], [45, 2, 0]]) };
   const nombreDe = e => { const u = U.find(x => x.email === e); return u ? u.nombre + ' ' + u.apellido : e; };
-  const PAUTA_BASE = {"titulo": "Pauta de ejemplo", "bloques": [{"nombre": "Día 1 · Lunes", "subtitulo": "Fuerza", "grupos": [{"nombre": "Fuerza (valores de la semana 1)", "ejercicios": [{"ejercicio": "Calentamiento: movilidad general + activación", "calentamiento": true, "series": "1", "reps": "8–10 min", "intensidad": "RPE 3–4", "carga": "PC", "descanso": "", "notas": "Movilidad de cadera y tobillo.", "extras": [], "historial": [], "semana": null}, {"ejercicio": "A. Salto al cajón bajo", "calentamiento": false, "series": "3", "reps": "4", "intensidad": "Máxima intención", "carga": "PC", "descanso": "90 s", "notas": "Aterrizaje suave y controlado.", "extras": [{"titulo": "Tempo", "valor": "Explosivo"}], "historial": [], "semana": null}, {"ejercicio": "B. Back squat", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "75% 1RM (RIR 3)", "carga": "60", "descanso": "3 min", "notas": "Profundidad paralela con control.", "extras": [{"titulo": "Tempo", "valor": "3-0-X-0"}], "historial": [], "semana": {"semana": "S2", "valor": "3×4 @ 80% · 65 kg"}}, {"ejercicio": "C1. Press de banca con barra", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "75% 1RM (RIR 3)", "carga": "45", "descanso": "90 s → C2", "notas": "Superserie con C2.", "extras": [{"titulo": "Tempo", "valor": "2-0-X-0"}], "historial": [], "semana": {"semana": "S2", "valor": "3×4 @ 80% · 47,5 kg"}}, {"ejercicio": "C2. Remo con barra", "calentamiento": false, "series": "3", "reps": "6", "intensidad": "75% 1RM (RIR 3)", "carga": "40", "descanso": "90 s → C1", "notas": "Pausa 1 s arriba.", "extras": [{"titulo": "Tempo", "valor": "2-0-1-1"}], "historial": [], "semana": {"semana": "S2", "valor": "3×5 @ 80% · 42,5 kg"}}, {"ejercicio": "D. Plancha lateral", "calentamiento": false, "series": "2", "reps": "30 s por lado", "intensidad": "RPE 6", "carga": "PC", "descanso": "60 s", "notas": "", "extras": [{"titulo": "Tempo", "valor": "Isométrico"}], "historial": [], "semana": null}]}]}, {"nombre": "Día 2 · Jueves", "subtitulo": "Potencia, volumen bajo", "grupos": [{"nombre": "Potencia, volumen bajo", "ejercicios": [{"ejercicio": "A. Lanzamiento de balón medicinal", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "Máxima intención", "carga": "4", "descanso": "90 s", "notas": "", "extras": [{"titulo": "Tempo", "valor": "Explosivo"}], "historial": [], "semana": null}, {"ejercicio": "B. Peso muerto convencional", "calentamiento": false, "series": "3", "reps": "4", "intensidad": "70% 1RM (RIR 3)", "carga": "70", "descanso": "2 min", "notas": "Técnica ante todo.", "extras": [{"titulo": "Tempo", "valor": "2-0-X-1"}], "historial": [], "semana": {"semana": "S2", "valor": "3×3 @ 75% · 75 kg"}}]}]}], "info": [{"titulo": "Bloque de ejemplo (4 semanas)", "filas": [["Fase", "Mantener fuerza y potencia"], ["Días", "Lunes (fuerza) y jueves (potencia)"], ["Duración", "60 min por sesión"], ["Reglas de control"], ["• Nunca por debajo de RIR 2."], ["• Si la EVA pasa de 3, avisar al entrenador."]]}], "progresion": {"titulo": "Progresión semanal (ejemplo)", "columnas": ["Semana", "Back squat (D1)", "Press banca (D1)", "Remo (D1)", "Peso muerto (D2)", "Objetivo"], "filas": [{"semana": "S1", "valores": ["S1", "3×5 @ 75% · 60 kg", "3×5 @ 75% · 45 kg", "3×6 @ 75% · 40 kg", "3×4 @ 70% · 70 kg", "Reintroducción"]}, {"semana": "S2", "valores": ["S2", "3×4 @ 80% · 65 kg", "3×4 @ 80% · 47,5 kg", "3×5 @ 80% · 42,5 kg", "3×3 @ 75% · 75 kg", "Carga"]}, {"semana": "S3", "valores": ["S3", "3×3 @ 85% · 67,5 kg", "3×3 @ 85% · 50 kg", "3×4 @ 85% · 45 kg", "3×3 @ 80% · 80 kg", "Intensificación"]}, {"semana": "S4", "valores": ["S4", "2×3 @ 75% · 60 kg", "2×3 @ 75% · 45 kg", "2×5 @ 75% · 40 kg", "2×3 @ 70% · 70 kg", "Descarga"]}], "actual": 1}};
+  const PAUTA_BASE = {"titulo": "Pauta de ejemplo", "bloques": [{"nombre": "Día 1 · Lunes", "subtitulo": "Fuerza", "grupos": [{"nombre": "Fuerza (valores de la semana 1)", "ejercicios": [{"ejercicio": "Calentamiento: movilidad general + activación", "calentamiento": true, "series": "1", "reps": "8–10 min", "intensidad": "RPE 3–4", "carga": "PC", "descanso": "", "notas": "Movilidad de cadera y tobillo.", "extras": [], "historial": [], "semana": null}, {"ejercicio": "A. Salto al cajón bajo", "calentamiento": false, "series": "3", "reps": "4", "intensidad": "Máxima intención", "carga": "PC", "descanso": "90 s", "notas": "Aterrizaje suave y controlado.", "extras": [{"titulo": "Tempo", "valor": "Explosivo"}], "historial": [], "semana": null}, {"ejercicio": "B. Back squat", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "75% 1RM (RIR 3)", "carga": "60", "descanso": "3 min", "notas": "Profundidad paralela con control.", "extras": [{"titulo": "Demo", "valor": "0043"}, {"titulo": "Tempo", "valor": "3-0-X-0"}], "historial": [], "semana": {"semana": "S2", "valor": "3×4 @ 80% · 65 kg"}}, {"ejercicio": "C1. Press de banca con barra", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "75% 1RM (RIR 3)", "carga": "45", "descanso": "90 s → C2", "notas": "Superserie con C2.", "extras": [{"titulo": "Demo", "valor": "0025"}, {"titulo": "Tempo", "valor": "2-0-X-0"}], "historial": [], "semana": {"semana": "S2", "valor": "3×4 @ 80% · 47,5 kg"}}, {"ejercicio": "C2. Remo con barra", "calentamiento": false, "series": "3", "reps": "6", "intensidad": "75% 1RM (RIR 3)", "carga": "40", "descanso": "90 s → C1", "notas": "Pausa 1 s arriba.", "extras": [{"titulo": "Demo", "valor": "0027"}, {"titulo": "Tempo", "valor": "2-0-1-1"}], "historial": [], "semana": {"semana": "S2", "valor": "3×5 @ 80% · 42,5 kg"}}, {"ejercicio": "D. Plancha lateral", "calentamiento": false, "series": "2", "reps": "30 s por lado", "intensidad": "RPE 6", "carga": "PC", "descanso": "60 s", "notas": "", "extras": [{"titulo": "Tempo", "valor": "Isométrico"}], "historial": [], "semana": null}]}]}, {"nombre": "Día 2 · Jueves", "subtitulo": "Potencia, volumen bajo", "grupos": [{"nombre": "Potencia, volumen bajo", "ejercicios": [{"ejercicio": "A. Lanzamiento de balón medicinal", "calentamiento": false, "series": "3", "reps": "5", "intensidad": "Máxima intención", "carga": "4", "descanso": "90 s", "notas": "", "extras": [{"titulo": "Tempo", "valor": "Explosivo"}], "historial": [], "semana": null}, {"ejercicio": "B. Peso muerto convencional", "calentamiento": false, "series": "3", "reps": "4", "intensidad": "70% 1RM (RIR 3)", "carga": "70", "descanso": "2 min", "notas": "Técnica ante todo.", "extras": [{"titulo": "Demo", "valor": "0032"}, {"titulo": "Tempo", "valor": "2-0-X-1"}], "historial": [], "semana": {"semana": "S2", "valor": "3×3 @ 75% · 75 kg"}}]}]}], "info": [{"titulo": "Bloque de ejemplo (4 semanas)", "filas": [["Fase", "Mantener fuerza y potencia"], ["Días", "Lunes (fuerza) y jueves (potencia)"], ["Duración", "60 min por sesión"], ["Reglas de control"], ["• Nunca por debajo de RIR 2."], ["• Si la EVA pasa de 3, avisar al entrenador."]]}], "progresion": {"titulo": "Progresión semanal (ejemplo)", "columnas": ["Semana", "Back squat (D1)", "Press banca (D1)", "Remo (D1)", "Peso muerto (D2)", "Objetivo"], "filas": [{"semana": "S1", "valores": ["S1", "3×5 @ 75% · 60 kg", "3×5 @ 75% · 45 kg", "3×6 @ 75% · 40 kg", "3×4 @ 70% · 70 kg", "Reintroducción"]}, {"semana": "S2", "valores": ["S2", "3×4 @ 80% · 65 kg", "3×4 @ 80% · 47,5 kg", "3×5 @ 80% · 42,5 kg", "3×3 @ 75% · 75 kg", "Carga"]}, {"semana": "S3", "valores": ["S3", "3×3 @ 85% · 67,5 kg", "3×3 @ 85% · 50 kg", "3×4 @ 85% · 45 kg", "3×3 @ 80% · 80 kg", "Intensificación"]}, {"semana": "S4", "valores": ["S4", "2×3 @ 75% · 60 kg", "2×3 @ 75% · 45 kg", "2×5 @ 75% · 40 kg", "2×3 @ 70% · 70 kg", "Descarga"]}], "actual": 1}};
   const pauta = () => {
     const P = JSON.parse(JSON.stringify(PAUTA_BASE));
     P.bloques.forEach(b => b.grupos.forEach(g => g.ejercicios.forEach(e => { e.historial = H[e.ejercicio.toLowerCase()] || []; })));

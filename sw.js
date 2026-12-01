@@ -1,6 +1,6 @@
 // Service worker de Gravity Room: permite instalar la app y abrirla aunque la señal sea mala.
 // Si cambias index.html, sube el número de versión para que los celulares se actualicen.
-const VERSION = 'gr-v3';
+const VERSION = 'gr-v4';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
