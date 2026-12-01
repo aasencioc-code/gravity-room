@@ -736,10 +736,70 @@ function formSesion(P, b, recargar) {
 const DEMO_GIF_BASE = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/';
 const DEMO_CREDITO = 'Animación © Gym visual — gymvisual.com';
 const esColDemo = t => /^\s*(demo|gif|video)\s*$/i.test(String(t || ''));
+// Demo automática según el nombre del ejercicio (sin tildes ni la letra A., B1., etc.).
+// Orden importa: gana la primera regla que calce. ID vacío = sin demo.
+const DEMO_AUTO = [
+  ["^(calentamiento|circuito|vuelta a la calma|carrera|aceleraciones|skipping|f\\. circuito)", ""],
+  ["skater", "3361"],
+  ["(lanzamiento|pase) de pecho", "1302"],
+  ["landmine rainbow", "0562"],
+  ["zancada (reversa|inversa)", "0381"],
+  ["zancada", "0336"],
+  ["peso muerto rumano unilateral", "1757"],
+  ["peso muerto rumano", "0085"],
+  ["peso muerto con (kettlebell|kb|2 kb)", "0300"],
+  ["peso muerto", "0032"],
+  ["sentadilla bulgara", "0410"],
+  ["split squat", "2368"],
+  ["goblet", "0534"],
+  ["sentadilla frontal con (2 )?kb", "0533"],
+  ["speed squat|sentadilla .*velocidad", "0101"],
+  ["sentadilla trasera|back squat", "0043"],
+  ["cmj|salto vertical", "0514"],
+  ["hip thrust", "1409"],
+  ["puente de gluteo a 1 pierna", "3645"],
+  ["puente de isquios .*banco", "3523"],
+  ["dead bug", "0276"],
+  ["pallof", "0979"],
+  ["dominada asistida", "0970"],
+  ["dominada", "0652"],
+  ["press de banca con mancuernas", "0289"],
+  ["press de banca", "0025"],
+  ["remo (unilateral )?con kb|remo con kb a un brazo", "0541"],
+  ["remo con mancuerna", "0292"],
+  ["remo con barra", "0027"],
+  ["remo (en )?trx", "0498"],
+  ["remo invertido", "0499"],
+  ["step-up|step up", "0431"],
+  ["plancha lateral con abduccion", "1774"],
+  ["copenhague", "1775"],
+  ["plancha lateral", "0705"],
+  ["crunch inverso", "0872"],
+  ["curl femoral", "0586"],
+  ["nordic|nordico", "0696"],
+  ["soleo|heel raise sentado", "1379"],
+  ["elevacion de talones bilateral|isometrico de gemelo", "1373"],
+  ["(gemelo|heel raise|talones).*en el suelo", "1387"],
+  ["escalon", "0409"],
+  ["(heel raise|elevacion de (gemelo|talones)).*(una pierna|1 pierna)|heel raise isometrico", "1387"],
+  ["elevacion de talones", "1373"],
+  ["battle rope", "0128"],
+  ["swing", "0549"],
+  ["flexiones de brazos", "0662"],
+  ["press militar", "0405"],
+  ["suitcase carry|farmer", "2133"]
+].map(([p, id]) => [new RegExp(p), id]);
+const normEj = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/^[a-h]\d?\.\s*/, '');
+function demoAuto(nombre) {
+  const k = normEj(nombre);
+  const r = DEMO_AUTO.find(([re]) => re.test(k));
+  return r ? r[1] : '';
+}
 function valorDemo(e) {
   if (e.demo) return String(e.demo).trim();
   const x = (e.extras || []).find(x => esColDemo(x.titulo) && String(x.valor || '').trim());
-  return x ? String(x.valor).trim() : '';
+  if (x) { const v = String(x.valor).trim(); return /^(no|-|—|sin demo)$/i.test(v) ? '' : v; }
+  return e.calentamiento ? '' : demoAuto(e.ejercicio);
 }
 let catalogoDemo = null;
 async function cargarCatalogo() {
