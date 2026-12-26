@@ -699,7 +699,8 @@ function tarjetaCierre(P, b, recargar) {
     el('h3', null, hoySes ? 'Sesión registrada ✔' : 'Al terminar: cierra la sesión'),
     el('p', null, hoySes ? 'RPE ' + hoySes.rpe + ' · ' + hoySes.duracion + ' min · sRPE ' + hoySes.srpe + (hoySes.evaDurante !== '' ? ' · EVA durante ' + hoySes.evaDurante : '') + '. Mañana te pediremos la EVA a las 24 h.'
       : 'RPE de la sesión, duración y EVA ' + (P.zona ? zonaTxt(P.zona) : '') + ' antes y durante. Respóndelo unos 30 minutos después de terminar.'),
-    hoySes ? null : el('button', { class: 'btn osc', onclick: () => formSesion(P, b, recargar) }, 'Registrar sesión'));
+    hoySes ? el('button', { class: 'btn', style: 'margin-top:12px', onclick: () => compartirHistoria(P, b, hoySes) }, 'Compartir en Instagram')
+      : el('button', { class: 'btn osc', onclick: () => formSesion(P, b, recargar) }, 'Registrar sesión'));
 }
 
 function formSesion(P, b, recargar) {
@@ -726,6 +727,145 @@ function formSesion(P, b, recargar) {
       h.cerrar(); aviso(durante != null && +durante > 3 ? 'Guardado. Le avisamos a tu entrenador.' : 'Sesión guardada ✔'); recargar();
     } catch (e) { error(e); btn.disabled = false; }
   };
+}
+
+/* ================================================================
+ *  COMPARTIR EN HISTORIAS DE INSTAGRAM
+ *  Arma una imagen 1080×1920 con el resumen de la sesión de hoy y abre el
+ *  menú de compartir del celular (Instagram → Historia). Si el celular no
+ *  permite compartir archivos, la imagen se descarga a la galería.
+ * ================================================================ */
+const IG_USUARIO = ''; // ← escribe aquí el @ de Instagram de Gravity Room, ej. '@gravityroom'
+const TIPOS_SESION = ['Empujes · Tren superior', 'Tracciones · Tren superior', 'Empujes · Tren inferior', 'Tracciones · Tren inferior'];
+
+function adivinarTipo(b) {
+  const t = ((b.nombre || '') + ' ' + (b.subtitulo || '')).toLowerCase();
+  const emp = /empuj/.test(t), tra = /tracci/.test(t), sup = /superior/.test(t), inf = /inferior/.test(t);
+  if (!(emp || tra) && !(sup || inf)) return '';
+  return (tra && !emp ? 'Tracciones' : 'Empujes') + ' · Tren ' + (inf && !sup ? 'inferior' : 'superior');
+}
+
+function resumenHoy(P, b) {
+  const hoy = hoyStr(), lista = [];
+  let volumen = 0, record = false;
+  b.grupos.forEach(g => g.ejercicios.forEach(e => {
+    if (e.calentamiento) return;
+    const hist = e.historial || [];
+    const deHoy = hist.filter(h => h.fecha === hoy);
+    if (!deHoy.length) return;
+    const series = deHoy.flatMap(h => h.series && h.series.length ? h.series : [{ carga: h.carga, reps: '' }]);
+    const reps = series.map(s => String(s.reps || '').trim()).filter(Boolean);
+    const cargas = series.map(s => parseFloat(String(s.carga || '').replace(',', '.'))).filter(n => n > 0);
+    series.forEach(s => { const c = parseFloat(String(s.carga || '').replace(',', '.')), r = parseFloat(s.reps); if (c > 0 && r > 0) volumen += c * r; });
+    const igual = reps.length && reps.every(r => r === reps[0]);
+    let txt = series.length + (reps.length ? (igual ? ' × ' + reps[0] : ' series · ' + reps.join('-') + ' reps') : ' series');
+    if (cargas.length) txt += ' · ' + String(Math.max(...cargas)).replace('.', ',') + ' kg';
+    let pr = false;
+    if (!P.sin1RM) {
+      const hoyMax = Math.max(0, ...deHoy.map(h => +h.e1rm || 0));
+      const antes = hist.filter(h => h.fecha !== hoy).map(h => +h.e1rm || 0);
+      pr = hoyMax > 0 && antes.length > 0 && hoyMax > Math.max(...antes);
+    }
+    if (pr) record = true;
+    lista.push({ nombre: e.ejercicio.replace(/^[A-Z]\d?\.\s*/, ''), txt, pr });
+  }));
+  return { lista, volumen: Math.round(volumen), record };
+}
+
+function compartirHistoria(P, b, ses) {
+  const paciente = estado.rol === 'paciente';
+  let tipo = paciente ? '' : adivinarTipo(b);
+  const opciones = el('div', { class: 'opc-lista' });
+  const dib = () => opciones.replaceChildren(...TIPOS_SESION.map(t => el('button', { class: 'btn ' + (t === tipo ? '' : 'sec'), style: 'margin-top:8px', onclick: () => { tipo = t; dib(); } }, t)));
+  if (!paciente) dib();
+  const btn = el('button', { class: 'btn', style: 'margin-top:20px' }, 'Crear imagen y compartir');
+  const h = hojaInferior(el('h3', null, 'Compartir en Instagram'),
+    el('p', { class: 'muted' }, paciente ? 'Se compartirá solo tu avance de la sesión, sin datos de dolor ni datos clínicos.' : 'Elige el tipo de sesión para el título de la imagen.'),
+    paciente ? null : opciones, btn);
+  btn.onclick = async () => {
+    if (!paciente && !tipo) return aviso('Elige el tipo de sesión.', true);
+    btn.disabled = true;
+    try {
+      const archivo = await imagenHistoria(P, b, ses, paciente ? 'Sesión de rehabilitación' : tipo, paciente);
+      h.cerrar();
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        try { await navigator.share({ files: [archivo] }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+      } else {
+        const a = el('a', { href: URL.createObjectURL(archivo), download: archivo.name }); document.body.append(a); a.click(); a.remove();
+        aviso('Imagen descargada. Súbela desde Instagram → Historia.');
+      }
+    } catch (e) { aviso('No se pudo crear la imagen. Intenta de nuevo.', true); btn.disabled = false; }
+  };
+}
+
+async function imagenHistoria(P, b, ses, titulo, paciente) {
+  const W = 1080, H = 1920, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  try { await Promise.all(['64px Anton', '700 40px "Space Grotesk"', '500 40px "Space Grotesk"'].map(f => document.fonts.load(f))); } catch (e) {}
+  const T = '"Anton", Impact, sans-serif', S = '"Space Grotesk", system-ui, sans-serif';
+  // fondo
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16181D'); g.addColorStop(1, '#1F2B57');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#3B63F0'; x.fillRect(0, 0, W, 14);
+  // logo
+  try {
+    const svg = SIMBOLO.replace(/#16181D/g, '#FFFFFF');
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode(); x.drawImage(img, 80, 110, 120, 132);
+  } catch (e) {}
+  x.fillStyle = '#FFFFFF'; x.font = '64px ' + T; x.textBaseline = 'alphabetic';
+  x.fillText('GRAVITY ROOM', 230, 200);
+  x.fillStyle = '#9AA6C8'; x.font = '500 34px ' + S;
+  x.fillText(cap(fechaLarga(hoyStr())), 232, 248);
+  // título
+  const ajustar = (txt, max, fuente) => { x.font = fuente; const pal = String(txt).split(/\s+/), lin = []; let l = '';
+    pal.forEach(p => { const t = l ? l + ' ' + p : p; if (x.measureText(t).width > max && l) { lin.push(l); l = p; } else l = t; }); if (l) lin.push(l); return lin; };
+  let y = 420;
+  x.fillStyle = '#FFFFFF';
+  ajustar(titulo.toUpperCase(), W - 160, '120px ' + T).forEach(l => { x.font = '120px ' + T; x.fillText(l, 80, y); y += 130; });
+  const R = resumenHoy(P, b);
+  if (R.record && !paciente) {
+    x.fillStyle = '#F2C230'; const txt = '¡NUEVO RÉCORD!'; x.font = '700 40px ' + S;
+    const w = x.measureText(txt).width + 60; x.beginPath(); x.roundRect(80, y - 20, w, 76, 38); x.fill();
+    x.fillStyle = '#16181D'; x.fillText(txt, 110, y + 32); y += 100;
+  }
+  y += 30;
+  // ejercicios
+  if (paciente) {
+    x.fillStyle = '#FFFFFF'; x.font = '700 64px ' + S; x.fillText('✅ Sesión completada', 80, y + 60); y += 140;
+    x.fillStyle = '#C9D1EA'; x.font = '500 44px ' + S;
+    ajustar('Un paso más en mi recuperación.', W - 160, '500 44px ' + S).forEach(l => { x.fillText(l, 80, y); y += 60; });
+  } else {
+    const max = 7, mostrar = R.lista.slice(0, max);
+    mostrar.forEach(e => {
+      x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.roundRect(80, y, W - 160, 128, 24); x.fill();
+      x.fillStyle = '#FFFFFF'; x.font = '700 42px ' + S;
+      let n = e.nombre; while (x.measureText(n).width > W - 300 && n.length > 4) n = n.slice(0, -2);
+      if (n !== e.nombre) n = n.trim() + '…';
+      x.fillText(n, 116, y + 56);
+      x.fillStyle = '#9AA6C8'; x.font = '500 34px ' + S; x.fillText(e.txt, 116, y + 102);
+      if (e.pr) { x.fillStyle = '#F2C230'; x.font = '700 34px ' + S; x.fillText('PR', W - 150, y + 78); }
+      y += 148;
+    });
+    if (R.lista.length > max) { x.fillStyle = '#9AA6C8'; x.font = '500 34px ' + S; x.fillText('+ ' + (R.lista.length - max) + ' ejercicios más', 80, y + 20); y += 60; }
+  }
+  // métricas de la sesión
+  const met = [['Duración', ses.duracion + ' min']];
+  if (!paciente) { met.push(['RPE', String(ses.rpe)]); if (R.volumen > 0) met.push(['Volumen', R.volumen.toLocaleString('es-CL') + ' kg']); }
+  const yM = H - 420, ancho = (W - 160 - (met.length - 1) * 24) / met.length;
+  met.forEach(([k, v], i) => {
+    const xi = 80 + i * (ancho + 24);
+    x.fillStyle = '#3B63F0'; x.beginPath(); x.roundRect(xi, yM, ancho, 170, 24); x.fill();
+    x.fillStyle = '#FFFFFF'; x.font = '64px ' + T; x.fillText(v, xi + 32, yM + 92);
+    x.fillStyle = '#DCE4FF'; x.font = '500 32px ' + S; x.fillText(k, xi + 32, yM + 140);
+  });
+  // pie
+  x.fillStyle = '#FFFFFF'; x.font = '700 40px ' + S; x.textAlign = 'center';
+  x.fillText(IG_USUARIO || 'Gravity Room', W / 2, H - 140);
+  x.fillStyle = '#9AA6C8'; x.font = '500 30px ' + S; x.fillText('Centro de entrenamiento y rehabilitación', W / 2, H - 92);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return new File([blob], 'gravity-room-' + hoyStr() + '.png', { type: 'image/png' });
 }
 
 /* ================================================================
