@@ -291,7 +291,7 @@ const store = {
   get(k) { try { return localStorage.getItem('gr_' + k); } catch (e) { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem('gr_' + k) : localStorage.setItem('gr_' + k, v); } catch (e) {} }
 };
-const estado = { token: store.get('token'), nombre: store.get('nombre') || '', rol: store.get('rol') || '', vista: 'inicio', config: { cupos: 3, horasCancelacion: 12 } };
+const estado = { token: store.get('token'), nombre: store.get('nombre') || '', rol: store.get('rol') || '', vista: 'inicio', config: { cupos: 2, horasCancelacion: 12 } };
 const esProfe = () => estado.rol === 'admin';
 
 function el(tag, attrs, ...hijos) {
@@ -1629,7 +1629,7 @@ const demo = (() => {
     const profe = () => { if (!ses || ses.rol !== 'admin') throw 0; };
     try {
       switch (p.action) {
-        case 'config': return ok({ nombre: 'Gravity Room', cupos: 3, duracion: 60, horasCancelacion: 12 });
+        case 'config': return ok({ nombre: 'Gravity Room', cupos: 2, duracion: 60, horasCancelacion: 12 });
         case 'turnos': return ok(dias(ses && ses.email, 0, 14));
         case 'reservarEvaluacion':
           if (!p.nombre.trim() || !p.apellido.trim()) return no('Escribe tu nombre y apellido.');
@@ -1664,7 +1664,7 @@ const demo = (() => {
           const top = ss.reduce((a, s) => +s.carga > +(a.carga || -1) ? s : a, {}); const rms = p.sin1RM ? [] : ss.map(s => unoRM(s.carga, s.reps, s.rir)).filter(Boolean);
           const reg = { fecha: ymd(new Date()), hora: new Date().toTimeString().slice(0, 5), series: ss, carga: top.carga || '', rir: ss.length ? String(Math.min(...ss.filter(s => s.rir !== '').map(s => parseFloat(s.rir)).concat([99])) === '99' ? '' : Math.min(...ss.filter(s => s.rir !== '').map(s => parseFloat(s.rir)))) : '', e1rm: rms.length ? Math.max(...rms) : '', eva: String(p.eva ?? ''), comentario: p.comentario };
           (H[p.ejercicio.toLowerCase()] = H[p.ejercicio.toLowerCase()] || []).push(reg); REG.unshift({ ...reg, email: e, nombre: nombreDe(e), ejercicio: p.ejercicio }); return ok({}); }
-        case 'adminAgenda': profe(); return ok({ cupos: 3, dias: dias('', -7, 22) });
+        case 'adminAgenda': profe(); return ok({ cupos: 2, dias: dias('', -7, 22) });
         case 'adminAsistencia': profe(); { const k = p.fecha + '|' + p.hora + '|' + p.key; if (p.estado) ASIS[k] = p.estado === 'asistio' ? 'Asistió' : 'Faltó'; else delete ASIS[k]; return ok({}); }
         case 'adminReservar': profe(); R.push({ id: 'D' + nid++, fecha: p.fecha, hora: p.hora, email: p.email }); return ok({});
         case 'adminBloquear': profe(); { for (let i = BLOQ.length - 1; i >= 0; i--) if (BLOQ[i].fecha === p.fecha && BLOQ[i].hora === (p.hora || '')) BLOQ.splice(i, 1);
