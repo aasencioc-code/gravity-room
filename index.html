@@ -184,6 +184,12 @@
   .cargando { display: flex; justify-content: center; padding: 40px 0; }
   .spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--azul); animation: gira .8s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
+  .pago .puntos { display: flex; gap: 6px; margin: 10px 0 4px; }
+  .pago .puntos i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); }
+  .pago .puntos i.on { background: var(--azul); }
+  .pago.warn { border-color: #F0D58A; background: var(--warn-s); }
+  .pago.bad { border-color: #F1B8B8; background: var(--bad-s); }
+  .pago .de { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tx3); margin-bottom: 4px; }
   .vacio-msg { text-align: center; color: var(--tx2); padding: 26px 10px; }
 
   /* Vista del profe */
@@ -358,10 +364,11 @@ const ICON = {
   lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>',
   pesa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg>',
   gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c1.8.6 3 2 3.5 5"/></svg>',
-  pulso: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>'
+  pulso: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
+  pago: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>'
 };
 const TABS_USUARIO = [['reservar', 'Reservar', ICON.cal], ['turnos', 'Mis turnos', ICON.lista], ['pauta', 'Mi pauta', ICON.pesa]];
-const TABS_PROFE = [['agenda', 'Agenda', ICON.cal], ['usuarios', 'Usuarios', ICON.gente], ['registros', 'Registros', ICON.pulso]];
+const TABS_PROFE = [['agenda', 'Agenda', ICON.cal], ['usuarios', 'Usuarios', ICON.gente], ['registros', 'Registros', ICON.pulso], ['pagos', 'Pagos', ICON.pago]];
 function pintarTabs() {
   const nav = document.getElementById('tabs'), btnU = document.getElementById('btnUsuario');
   btnU.hidden = false;
@@ -599,7 +606,9 @@ VISTAS.reservar = () => {
   const cont = el('div'), msg = el('div');
   pintar(el('h1', null, 'Hola, ', el('span', { class: 'az' }, estado.nombre || '')), el('div', { class: 'raya' }),
     el('p', { class: 'sub' }, 'Elige tu próximo turno.'), bannerDemo(), msg, cont);
-  api('perfil').then(p => { msg.replaceChildren(...limpiar([tarjetaPendiente24(p.pendiente24, () => VISTAS.reservar()), tarjetaMensaje(p.mensaje, p.mensajeFecha)])); }).catch(() => {});
+  const pagoBox = el('div');
+  api('perfil').then(p => { msg.replaceChildren(...limpiar([tarjetaPendiente24(p.pendiente24, () => VISTAS.reservar()), tarjetaMensaje(p.mensaje, p.mensajeFecha), pagoBox])); }).catch(() => {});
+  api('miPago').then(st => { if (st && ['sin_dia', 'pronto', 'vencido', 'por_pagar'].includes(st.estado)) pagoBox.replaceChildren(tarjetaPago(st, () => VISTAS.reservar())); }).catch(() => {});
   const recargar = () => selectorTurnos(cont, (dia, t) => confirmar('Confirmar turno', cap(fechaLarga(dia.fecha)) + ' · ' + t.hora + ' hrs · 60 min. Puedes cancelar hasta ' + estado.config.horasCancelacion + ' horas antes.', 'Reservar',
     async () => { await api('reservar', { fecha: dia.fecha, hora: t.hora }); aviso('Turno reservado ✔'); recargar(); }, false));
   recargar();
@@ -608,10 +617,11 @@ VISTAS.reservar = () => {
 VISTAS.turnos = async () => {
   if (!estado.token) return irA('ingresar');
   cargando();
-  let lista;
-  try { lista = await api('misReservas'); } catch (e) { error(e); lista = []; }
+  let lista, st = null;
+  try { [lista, st] = await Promise.all([api('misReservas'), api('miPago').catch(() => null)]); } catch (e) { error(e); lista = []; }
   if (estado.vista !== 'turnos') return;
-  pintar(el('h1', null, 'Mis turnos'), el('div', { class: 'raya' }), el('p', { class: 'sub' }, 'Tus próximas reservas. Te llega un recordatorio el día anterior.'),
+  pintar(el('h1', null, 'Mis turnos'), el('div', { class: 'raya' }), st ? tarjetaPago(st, () => VISTAS.turnos()) : null,
+    el('p', { class: 'sub' }, 'Tus próximas reservas. Te llega un recordatorio el día anterior.'),
     lista.length ? lista.map(r => {
       const f = fdate(r.fecha);
       const accion = r.cancelable
@@ -1429,12 +1439,131 @@ VISTAS.registros = async () => {
 };
 
 /* ================================================================
+ *  PAGOS · tarjeta del usuario (atleta: mensualidad · paciente: pack)
+ * ================================================================ */
+const nombreMes = per => MESES_L[+per.slice(5, 7) - 1] + ' ' + per.slice(0, 4);
+function textoPagoProfe(st) {
+  if (st.tipo === 'pack') {
+    if (st.estado === 'informado') return 'Informó el pago del pack N° ' + st.periodo;
+    if (st.estado === 'vencido') return 'Pack N° ' + st.periodo + ' sin pagar · ya va en la sesión ' + st.extra + ' del siguiente';
+    if (st.estado === 'por_pagar') return 'Completó el pack N° ' + st.periodo + ' · por pagar';
+    return 'Pack N° ' + st.periodo + ' · sesión ' + st.sesiones + ' de ' + st.porPack + (st.inactivo ? ' · ' + st.sinVenir + ' días sin venir' : '');
+  }
+  if (st.estado === 'sin_dia') return 'Aún no elige su día de pago';
+  if (st.estado === 'informado') return 'Informó el pago de ' + nombreMes(st.periodo);
+  if (st.estado === 'vencido') return nombreMes(st.periodo) + ' · venció el ' + fechaCorta(st.vence);
+  if (st.estado === 'pronto') return nombreMes(st.periodo) + ' · vence ' + (st.dias === 0 ? 'hoy' : 'el ' + fechaCorta(st.vence));
+  return 'Al día · próximo pago el ' + fechaCorta(st.vence);
+}
+const ETIQUETA_PAGO = {
+  sin_dia: ['Sin día', 'gris'], al_dia: ['Al día', 'ok'], en_curso: ['En curso', 'ok'], pronto: ['Vence pronto', 'warn'],
+  informado: ['Por confirmar', 'oro'], por_pagar: ['Por pagar', 'warn'], vencido: ['Vencido', 'bad']
+};
+
+function tarjetaPago(st, recargar) {
+  const informar = async btn => {
+    btn.disabled = true;
+    try { await api('informarPago'); aviso('Listo. Tu profe confirmará el pago.'); recargar(); }
+    catch (e) { error(e); btn.disabled = false; }
+  };
+  const botonPague = () => { const b = el('button', { class: 'btn', style: 'margin-top:12px' }, 'Ya pagué'); b.onclick = () => informar(b); return b; };
+  const elegirDia = (actual) => {
+    const sel = el('select', null, el('option', { value: '' }, 'Elige un día'), Array.from({ length: 31 }, (_, i) => el('option', { value: i + 1, selected: actual === i + 1 || null }, 'Día ' + (i + 1) + ' de cada mes')));
+    const b = el('button', { class: 'btn', style: 'margin-top:12px' }, 'Guardar día de pago');
+    b.onclick = async () => {
+      if (!sel.value) return aviso('Elige el día del mes en que pagas.', true);
+      b.disabled = true;
+      try { await api('definirDiaPago', { dia: +sel.value }); aviso('Día de pago guardado ✔'); h && h.cerrar(); recargar(); } catch (e) { error(e); b.disabled = false; }
+    };
+    let h = null;
+    if (actual) h = hojaInferior(el('h3', null, 'Cambiar día de pago'), el('p', { class: 'muted' }, 'Te avisaremos 2 días antes y el mismo día del vencimiento.'), sel, b);
+    return [sel, b];
+  };
+  if (st.tipo === 'pack') {
+    const n = st.porPack || 5;
+    const puntos = el('div', { class: 'puntos' }, Array.from({ length: n }, (_, i) => el('i', { class: i < st.sesiones ? 'on' : '' })));
+    if (st.estado === 'en_curso') return el('div', { class: 'card pago' }, el('div', { class: 'de' }, 'Mi pack de kinesiología'),
+      el('b', null, st.sesiones ? 'Sesión ' + st.sesiones + ' de ' + n : 'Pack de ' + n + ' sesiones'), puntos,
+      el('p', { class: 'muted', style: 'margin:6px 0 0' }, 'El pago se hace al completar las ' + n + ' sesiones.'));
+    if (st.estado === 'informado') return el('div', { class: 'card pago' }, el('div', { class: 'de' }, 'Mi pack de kinesiología'),
+      el('b', null, 'Pago informado ✔'), el('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Tu profe lo confirmará pronto.'));
+    return el('div', { class: 'card pago ' + (st.estado === 'vencido' ? 'bad' : 'warn') }, el('div', { class: 'de' }, 'Mi pack de kinesiología'),
+      el('b', null, st.estado === 'vencido' ? 'Tienes un pack anterior sin pagar' : '¡Completaste tu pack! Corresponde el pago'), puntos,
+      el('p', { style: 'margin:6px 0 0' }, st.estado === 'vencido' ? 'Ya empezaste un pack nuevo. Paga el pack N° ' + st.periodo + ' y toca "Ya pagué".' : 'Cuando pagues, toca "Ya pagué" y tu profe lo confirmará.'), botonPague());
+  }
+  if (st.estado === 'sin_dia') return el('div', { class: 'card pago warn' }, el('div', { class: 'de' }, 'Mi mensualidad'),
+    el('b', null, '¿Qué día del mes pagas?'), el('p', { style: 'margin:6px 0 0' }, 'Te avisaremos 2 días antes y el mismo día del vencimiento.'), elegirDia(0));
+  const cambiar = el('button', { class: 'link', onclick: () => elegirDia(st.dia) }, 'Cambiar día de pago');
+  if (st.estado === 'informado') return el('div', { class: 'card pago' }, el('div', { class: 'de' }, 'Mi mensualidad'),
+    el('b', null, 'Pago de ' + nombreMes(st.periodo) + ' informado ✔'), el('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Tu profe lo confirmará pronto.'));
+  if (st.estado === 'al_dia') return el('div', { class: 'card pago' }, el('div', { class: 'de' }, 'Mi mensualidad'),
+    el('b', null, 'Al día ✔'), el('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Próximo pago: ' + fechaLarga(st.vence) + '.'), cambiar);
+  return el('div', { class: 'card pago ' + (st.estado === 'vencido' ? 'bad' : 'warn') }, el('div', { class: 'de' }, 'Mi mensualidad'),
+    el('b', null, st.estado === 'vencido' ? 'Tu mensualidad de ' + nombreMes(st.periodo) + ' venció el ' + fechaCorta(st.vence)
+      : 'Tu mensualidad vence ' + (st.dias === 0 ? 'hoy' : st.dias === 1 ? 'mañana' : 'el ' + fechaLarga(st.vence))),
+    el('p', { style: 'margin:6px 0 0' }, 'Cuando pagues, toca "Ya pagué" y tu profe lo confirmará.'), botonPague());
+}
+
+/* ================================================================
+ *  PAGOS · panel del entrenador
+ * ================================================================ */
+VISTAS.pagos = async () => {
+  if (!esProfe()) return irA('inicio');
+  cargando();
+  let L;
+  try { L = await api('adminPagos'); } catch (e) { error(e); return; }
+  if (estado.vista !== 'pagos') return;
+  const atencion = st => ['informado', 'vencido', 'por_pagar', 'pronto', 'sin_dia'].includes(st.estado) || st.inactivo;
+  const orden = { informado: 0, vencido: 1, por_pagar: 2, pronto: 3, sin_dia: 5, en_curso: 6, al_dia: 7 };
+  let filtro = L.some(atencion) ? 'revisar' : 'todos';
+  const seg = el('div', { class: 'seg' }), cont = el('div');
+  const fila = st => {
+    const [txt, cls] = st.inactivo && st.estado === 'en_curso' ? ['Sin venir', 'warn'] : ETIQUETA_PAGO[st.estado] || ['', 'gris'];
+    const puede = st.estado !== 'sin_dia' && !(st.tipo === 'pack' && st.estado === 'en_curso' && st.sesiones === 0);
+    const btn = puede && !['al_dia', 'en_curso'].includes(st.estado) ? el('button', { class: 'btn mini', onclick: () =>
+      confirmar('Confirmar pago', st.nombre + ' · ' + (st.tipo === 'pack' ? 'pack N° ' + st.periodo + ' (' + st.porPack + ' sesiones)' : 'mensualidad de ' + nombreMes(st.periodo)) + '. Le llegará un correo de confirmación.', 'Confirmar',
+        async () => { await api('adminConfirmarPago', { email: st.email }); aviso('Pago confirmado ✔'); VISTAS.pagos(); }, false) }, 'Confirmar') : null;
+    return el('div', { class: 'card fila' },
+      el('span', { class: 'avatar' + (st.rol === 'paciente' ? ' pac' : '') }, iniciales(st.nombre)),
+      el('div', { class: 'grow' }, el('button', { class: 'link', style: 'padding:0;text-align:left', onclick: () => irA('ficha', st.email) }, st.nombre),
+        el('div', { class: 'muted', style: 'font-size:14px' }, (st.tipo === 'pack' ? 'Pack · ' : 'Mensualidad · ') + textoPagoProfe(st))),
+      el('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:6px' }, el('span', { class: 'tag ' + cls }, txt), btn));
+  };
+  const dib = () => {
+    const nRev = L.filter(atencion).length;
+    seg.replaceChildren(...[['revisar', 'Por revisar' + (nRev ? ' (' + nRev + ')' : '')], ['atleta', 'Atletas'], ['paciente', 'Pacientes'], ['todos', 'Todos']]
+      .map(([k, t]) => el('button', { class: filtro === k ? 'on' : '', onclick: () => { filtro = k; dib(); } }, t)));
+    let f = L.slice();
+    if (filtro === 'revisar') f = f.filter(atencion).sort((a, b) => (orden[a.estado] ?? 9) - (orden[b.estado] ?? 9));
+    else if (filtro !== 'todos') f = f.filter(x => x.rol === filtro);
+    cont.replaceChildren(...(f.length ? f.map(fila) : [el('div', { class: 'vacio-msg' }, filtro === 'revisar' ? 'Todo al día. 👌' : 'No hay usuarios.')]));
+  };
+  pintar(el('h1', null, 'Pagos'), el('div', { class: 'raya' }),
+    el('p', { class: 'sub' }, 'Atletas: mensualidad. Pacientes: pack de sesiones, contado con la asistencia que marcas. Confirma cuando el pago te llegue.'), seg, cont);
+  dib();
+};
+
+/* ================================================================
  *  MODO DEMOSTRACIÓN (solo si API_URL está vacío)
  * ================================================================ */
 const demo = (() => {
   const HORAS = ['10:00', '11:00', '14:30', '15:30', '20:30'];
   const ymd = d => d.toLocaleDateString('sv-SE');
   const diaN = off => ymd(new Date(Date.now() + off * 864e5));
+  const PAGO = { 'emilio@demo.cl': { dia: new Date().getDate() + 2 > 28 ? 1 : new Date().getDate() + 2 }, 'maria@demo.cl': { sesiones: 3 }, 'sergio@demo.cl': { sesiones: 5 } };
+  const demoPago = e => {
+    const u = U.find(x => x.email === e) || {}, d = PAGO[e] || {};
+    if (u.rol === 'paciente') {
+      const ses = d.pagado ? 0 : d.sesiones || 0;
+      return { tipo: 'pack', porPack: 5, periodo: d.pagado ? '2' : '1', sesiones: ses, extra: 0, inactivo: false,
+        estado: d.informado ? 'informado' : ses >= 5 ? 'por_pagar' : 'en_curso' };
+    }
+    if (!d.dia) return { tipo: 'mensual', estado: 'sin_dia' };
+    const hoy = new Date(), m = d.pagado ? hoy.getMonth() + 1 : hoy.getMonth();
+    const v = new Date(hoy.getFullYear(), m, Math.min(d.dia, 28), 12), dias = Math.round((v - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 12)) / 864e5);
+    return { tipo: 'mensual', dia: d.dia, periodo: ymd(v).slice(0, 7), vence: ymd(v), dias,
+      estado: d.informado ? 'informado' : dias < 0 ? 'vencido' : dias <= 2 ? 'pronto' : 'al_dia' };
+  };
   const U = [
     { email: 'admin@gravityroom.cl', nombre: 'Alejandro', apellido: 'Asencio', rol: 'admin', activo: true, cuenta: true, pauta: '' },
     { email: 'emilio@demo.cl', nombre: 'Emilio', apellido: 'Pérez', rol: 'atleta', activo: true, cuenta: true, pauta: 'https://docs.google.com/spreadsheets/d/demo' },
@@ -1568,6 +1697,11 @@ const demo = (() => {
           ejercicios: REG.concat([
             { fecha: ymd(new Date()), hora: '11:40', email: 'sergio@demo.cl', nombre: 'Sergio Orrego', ejercicio: 'Sentadilla búlgara', series: [{ carga: '14', reps: '8', rir: '2' }, { carga: '14', reps: '8', rir: '2' }], e1rm: '', eva: '5', comentario: 'Molestia en rodilla derecha' },
             { fecha: ymd(new Date()), hora: '10:55', email: 'emilio@demo.cl', nombre: 'Emilio Pérez', ejercicio: 'B. Back squat', series: [1, 2, 3].map(() => ({ carga: '65', reps: '4', rir: '2' })), e1rm: '78', eva: '', comentario: '' }]) });
+        case 'miPago': { const e = yo(); return ok(demoPago(e)); }
+        case 'definirDiaPago': { const e = yo(); PAGO[e] = { ...(PAGO[e] || {}), dia: +p.dia }; return ok(demoPago(e)); }
+        case 'informarPago': { const e = yo(); PAGO[e] = { ...(PAGO[e] || {}), informado: true }; return ok(demoPago(e)); }
+        case 'adminPagos': profe(); return ok(U.filter(u => ['atleta', 'paciente'].includes(u.rol) && u.activo).map(u => ({ ...demoPago(u.email), email: u.email, nombre: u.nombre + ' ' + u.apellido, rol: u.rol })));
+        case 'adminConfirmarPago': profe(); PAGO[p.email] = { ...(PAGO[p.email] || {}), informado: false, pagado: true }; return ok({});
         default: return no('Acción desconocida.');
       }
     } catch (e) { return no(ses ? 'Solo el profe puede hacer esto.' : 'SESION'); }
