@@ -693,7 +693,7 @@ function tarjetaPendiente24(pend, recargar) {
     el('p', null, 'Después de tu sesión del ' + fechaLarga(pend.fecha) + (pend.bloque ? ' (' + pend.bloque + ')' : '') + '. Marca el dolor al levantarte' + (pend.evaAntes !== '' ? ' · antes de entrenar marcaste ' + pend.evaAntes : '') + '.'));
   caja.append(escala010(TXT_EVA, async v => {
     if (v == null) return;
-    try { await api('eva24', { id: pend.id, eva: v }); aviso(pend.evaAntes !== '' && +v > +pend.evaAntes || +v > 3 ? 'Guardado. Le avisamos a tu entrenador.' : 'Guardado ✔'); recargar(); } catch (e) { error(e); }
+    try { await api('eva24', { id: pend.id, eva: v }); aviso(pend.evaAntes !== '' && +v > +pend.evaAntes || +v > 4 ? 'Guardado. Le avisamos a tu entrenador.' : 'Guardado ✔'); recargar(); } catch (e) { error(e); }
   }));
   return caja;
 }
@@ -743,7 +743,7 @@ function formSesion(P, b, recargar) {
     el('div', { class: 'fila2' }, el('div', null, el('label', null, 'Duración (min)'), dur), el('div', null, el('label', null, 'sRPE (RPE × min)'), el('div', { class: 'srpe' }, srpe))),
     el('label', null, 'EVA' + zona + ' · antes (al llegar)'), escala010(TXT_EVA, v => { antes = v; }),
     el('label', null, 'EVA' + zona + ' · durante (el peor momento)'), escala010(TXT_EVA, v => { durante = v; }),
-    el('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Si la EVA pasa de 3 durante la sesión, o mañana está peor que antes de entrenar, se le avisa a tu entrenador.'),
+    el('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Si la EVA pasa de 4 durante la sesión, o mañana está peor que antes de entrenar, se le avisa a tu entrenador.'),
     el('label', null, 'Notas'), notas, btn);
   btn.onclick = async () => {
     if (rpe == null) return aviso('Marca el RPE de la sesión.', true);
@@ -1119,7 +1119,7 @@ function registrar(b, g, e, zona, sin1RM) {
     btn.disabled = true;
     try {
       await api('registrar', { hoja: b.nombre, grupo: g.nombre, ejercicio: e.ejercicio, series, eva: eva ?? '', zona: zona || '', sin1RM: !!sin1RM, comentario: com.value });
-      h.cerrar(); aviso(eva != null && +eva > 3 ? 'Guardado. Le avisamos a tu entrenador.' : 'Registro guardado ✔'); VISTAS.pauta(true);
+      h.cerrar(); aviso(eva != null && +eva > 4 ? 'Guardado. Le avisamos a tu entrenador.' : 'Registro guardado ✔'); VISTAS.pauta(true);
     } catch (err) { error(err); btn.disabled = false; }
   };
 }
@@ -1427,7 +1427,7 @@ VISTAS.registros = async () => {
   try { R = await api('adminRegistros'); } catch (e) { error(e); return; }
   if (estado.vista !== 'registros') return;
   let vista = 'alertas';
-  const alertasEj = R.ejercicios.filter(r => r.eva !== '' && +r.eva > 3);
+  const alertasEj = R.ejercicios.filter(r => r.eva !== '' && +r.eva > 4);
   const nAlertas = R.sesiones.filter(s => s.alerta).length + alertasEj.length;
   const seg = el('div', { class: 'seg' }), cont = el('div', { class: 'card' });
   const fSesion = s => el('div', { class: 'reg' },
@@ -1450,7 +1450,7 @@ VISTAS.registros = async () => {
     cont.replaceChildren(...(items.length ? items : [el('p', { class: 'muted' }, vista === 'alertas' ? 'Sin alertas. 👌' : 'No hay registros.')]));
   };
   pintar(el('h1', null, 'Registros'), el('div', { class: 'raya' }),
-    el('p', { class: 'sub' }, 'Alerta: EVA mayor que 3, o EVA a las 24 h peor que antes de entrenar. También te llega por correo.'), seg, cont);
+    el('p', { class: 'sub' }, 'Alerta: EVA mayor que 4, o EVA a las 24 h peor que antes de entrenar. También te llega por correo.'), seg, cont);
   dib();
 };
 
@@ -1609,7 +1609,7 @@ const demo = (() => {
     { id: 'S3', fecha: diaN(-1), hora: '16:40', email: 'sergio@demo.cl', nombre: 'Sergio Orrego', bloque: 'Rehabilitación', semana: '', rpe: '5', duracion: '50', srpe: '250', zona: 'Rodilla derecha', evaAntes: '2', evaDurante: '5', eva24: '4', notas: 'Molestia al bajar la escalera' },
     { id: 'S4', fecha: diaN(-2), hora: '15:30', email: 'maria@demo.cl', nombre: 'María Angélica', bloque: 'Rehabilitación', semana: '', rpe: '4', duracion: '45', srpe: '180', zona: 'Zona lumbar', evaAntes: '3', evaDurante: '3', eva24: '2', notas: '' }];
   const CTRL = {};
-  const alerta = s => (s.evaDurante !== '' && +s.evaDurante > 3) || (s.eva24 !== '' && s.evaAntes !== '' && +s.eva24 > +s.evaAntes) || (s.eva24 !== '' && +s.eva24 > 3);
+  const alerta = s => (s.evaDurante !== '' && +s.evaDurante > 4) || (s.eva24 !== '' && s.evaAntes !== '' && +s.eva24 > +s.evaAntes) || (s.eva24 !== '' && +s.eva24 > 4);
   const pend = e => { const s = SES.filter(x => x.email === e && x.eva24 === '' && x.fecha < ymd(new Date())).pop(); return s ? { id: s.id, fecha: s.fecha, bloque: s.bloque, zona: s.zona, evaAntes: s.evaAntes } : null; };
   const lunes = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
   const H = { 'b. back squat': hist([[50, 3, 3], [52.5, 3, 2], [55, 3, 2], [57.5, 3, 2], [60, 3, 1], [65, 2, 1]]), 'c1. press de banca con barra': hist([[40, 3, 0], [42.5, 3, 0], [45, 2, 0]]) };
